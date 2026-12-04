@@ -1,128 +1,166 @@
-from ho_so_hoc_bong import HoSoHocBong
+"""Nghiệp vụ nộp hồ sơ, xếp hạng và phê duyệt học bổng."""
+
+import os
+
+from config import DUONG_DAN_HO_SO
+from models.ho_so_hoc_bong import HoSoHocBong as HS
+from services.luu_tru_json import LuuTruJSON
+from services.nhat_ky import NhatKy
+
+
+def _khoa_xep_hang(hs):
+    return (-hs.gpa, -hs.diem_ren_luyen, -hs.diem_mon_thap_nhat, hs.ma_sv)
 
 
 class XetDuyetHocBong:
-    """Tạo, quản lý và xét duyệt hồ sơ học bổng."""
+    def __init__(self, ql_sv, ql_hb, duong_dan=DUONG_DAN_HO_SO):
+        self.ql_sv = ql_sv
+        self.ql_hb = ql_hb
+        self.__luu_tru = LuuTruJSON(duong_dan)
+        self.nhat_ky = NhatKy(os.path.join(os.path.dirname(duong_dan), "nhat_ky.log"))
+        self.danh_sach_ho_so = [HS.from_dict(d) for d in self.__luu_tru.doc()]
 
-    def __init__(self):
-        self.danh_sach_ho_so = []
-        self.ket_qua = {}
+    # ---------- Tra cứu ----------
+    def tim_ho_so(self, ma_ho_so):
+        ma = str(ma_ho_so).strip()
+        hs = next((h for h in self.danh_sach_ho_so if h.ma_ho_so == ma), None)
+        if hs is None:
+            raise ValueError(f"Không tìm thấy hồ sơ {ma}.")
+        return hs
 
-    def tao_ho_so(
-        self,
-        ma_ho_so,
-        sinh_vien,
-        hoc_bong,
-        gpa,
-        diem_ren_luyen,
-        ly_do="",
-    ):
-        """Tạo hồ sơ mới; mã hồ sơ phải duy nhất."""
-        ma_ho_so = str(ma_ho_so).strip()
-        if not ma_ho_so:
-            print("Không thể tạo hồ sơ: mã hồ sơ không được để trống.")
-            return None
+    def ho_so_cua_hoc_bong(self, ma_hb):
+        return [h for h in self.danh_sach_ho_so if h.ma_hb == ma_hb]
 
-        for ho_so in self.danh_sach_ho_so:
-            if ho_so.ma_ho_so == ma_ho_so:
-                print(f"Mã hồ sơ {ma_ho_so} đã tồn tại.")
-                return None
+    def co_ho_so_hoc_bong(self, ma_hb):
+        return bool(self.ho_so_cua_hoc_bong(ma_hb))
 
+    def _hoc_bong(self, ma_hb):
+        hb = self.ql_hb.tim_hoc_bong(ma_hb)
+        if hb is None:
+            raise ValueError("Không tìm thấy học bổng.")
+        return hb
+
+    def _so_da_duyet(self, ma_hb):
+        return sum(h.trang_thai == HS.DA_DUYET for h in self.ho_so_cua_hoc_bong(ma_hb))
+
+    # ---------- Nghiệp vụ ----------
+    def nop_ho_so(self, ma_sv, ma_hb, diem_mon_thap_nhat, nguoi_dung, ly_do="", hom_nay=None):
+        sv = self.ql_sv.lay_theo_ma(ma_sv)
+        if sv is None:
+            raise ValueError("Không tìm thấy sinh viên.")
+        hb = self._hoc_bong(ma_hb)
+        if not hb.dang_mo(hom_nay):
+            raise ValueError(f"Không nhận hồ sơ: học bổng {hb.trang_thai_xet(hom_nay).lower()}.")
+        if any(h.ma_sv == sv.ma_sv for h in self.ho_so_cua_hoc_bong(hb.ma_hoc_bong)):
+            raise ValueError("Sinh viên đã nộp hồ sơ cho học bổng này.")
+        so = max((int(h.ma_ho_so[2:]) for h in self.danh_sach_ho_so), default=0) + 1
+        hs = HS(f"HS{so:04d}", sv.ma_sv, hb.ma_hoc_bong, sv.gpa, sv.diem_ren_luyen,
+                diem_mon_thap_nhat, hb.gia_tri, ly_do)
+        self.danh_sach_ho_so.append(hs)
         try:
-            ho_so = HoSoHocBong(
-                ma_ho_so,
-                sinh_vien,
-                hoc_bong,
-                gpa,
-                diem_ren_luyen,
-                ly_do,
-            )
-        except (TypeError, ValueError) as loi:
-            print(f"Không thể tạo hồ sơ: {loi}")
-            return None
+            self._luu()
+        except Exception:
+            self.danh_sach_ho_so.remove(hs)
+            raise
+        self.nhat_ky.ghi(nguoi_dung, "NOP_HO_SO", hs.ma_sv, hs.ma_ho_so)
+        return hs
 
-        self.danh_sach_ho_so.append(ho_so)
-        print(f"Đã tạo hồ sơ {ma_ho_so}.")
-        return ho_so
+    def xep_hang(self, ma_hb, nguoi_dung, hom_nay=None):
+        """Sau khi hết hạn: loại hồ sơ không đạt, xếp hạng, đề xuất theo số suất còn lại."""
+        hb = self._hoc_bong(ma_hb)
+        nguoi_dung = self._bat_buoc(nguoi_dung, "tên người đề xuất")
+        if hb.trang_thai_xet(hom_nay) != "Đã đóng":
+            raise ValueError("Chỉ xếp hạng sau khi đã hết hạn nhận hồ sơ.")
+        can_xet = [h for h in self.ho_so_cua_hoc_bong(hb.ma_hoc_bong)
+                   if h.trang_thai in (HS.CHO_XET, HS.DE_XUAT, HS.DU_BI)]
+        with self._giao_dich():
+            dat = []
+            for h in can_xet:
+                loi = hb.kiem_tra_dieu_kien(h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat)
+                if loi:
+                    h.trang_thai, h.ghi_chu = HS.KHONG_DAT, "; ".join(loi)
+                else:
+                    dat.append(h)
+            dat.sort(key=_khoa_xep_hang)
+            con_lai = max(hb.so_suat - self._so_da_duyet(hb.ma_hoc_bong), 0)
+            for i, h in enumerate(dat):
+                h.trang_thai = HS.DE_XUAT if i < con_lai else HS.DU_BI
+                h.ghi_chu = f"Hạng {i + 1}"
+                h.nguoi_de_xuat = nguoi_dung
+        self.nhat_ky.ghi(nguoi_dung, "XEP_HANG", "-", hb.ma_hoc_bong)
+        return dat
 
+    def phe_duyet(self, ma_ho_so, nguoi_dung):
+        hs = self.tim_ho_so(ma_ho_so)
+        nguoi_dung = self._kiem_tra_nguoi_duyet(hs, nguoi_dung)
+        if hs.trang_thai != HS.DE_XUAT:
+            raise ValueError("Chỉ phê duyệt hồ sơ đang ở trạng thái Đề xuất.")
+        if self._so_da_duyet(hs.ma_hb) >= self._hoc_bong(hs.ma_hb).so_suat:
+            raise ValueError("Học bổng đã hết suất.")
+        with self._giao_dich():
+            hs.trang_thai, hs.nguoi_duyet = HS.DA_DUYET, nguoi_dung
+        self.nhat_ky.ghi(nguoi_dung, "PHE_DUYET", hs.ma_sv, hs.ma_ho_so)
+        return hs
+
+    def tu_choi(self, ma_ho_so, nguoi_dung, ly_do):
+        """Từ chối; nếu hồ sơ đang được đề xuất thì đôn người dự bị đầu tiên lên."""
+        hs = self.tim_ho_so(ma_ho_so)
+        nguoi_dung = self._kiem_tra_nguoi_duyet(hs, nguoi_dung)
+        ly_do = self._bat_buoc(ly_do, "lý do từ chối")
+        if hs.trang_thai not in (HS.DE_XUAT, HS.DU_BI):
+            raise ValueError("Chỉ từ chối hồ sơ đang Đề xuất hoặc Dự bị.")
+        dang_de_xuat = hs.trang_thai == HS.DE_XUAT
+        with self._giao_dich():
+            hs.trang_thai, hs.ghi_chu, hs.nguoi_duyet = HS.TU_CHOI, ly_do, nguoi_dung
+            if dang_de_xuat:
+                du_bi = sorted((h for h in self.ho_so_cua_hoc_bong(hs.ma_hb)
+                                if h.trang_thai == HS.DU_BI), key=_khoa_xep_hang)
+                if du_bi:
+                    du_bi[0].trang_thai = HS.DE_XUAT
+        self.nhat_ky.ghi(nguoi_dung, "TU_CHOI", hs.ma_sv, f"{hs.ma_ho_so}: {ly_do}")
+        return hs
+
+    # ---------- Nội bộ ----------
     @staticmethod
-    def _lay_gia_tri(obj, *ten_thuoc_tinh, mac_dinh=None):
-        for ten in ten_thuoc_tinh:
-            if hasattr(obj, ten):
-                return getattr(obj, ten)
-        return mac_dinh
+    def _bat_buoc(gia_tri, ten):
+        gia_tri = str(gia_tri).strip()
+        if not gia_tri:
+            raise ValueError(f"Phải nhập {ten}.")
+        return gia_tri
 
-    def _kiem_tra_dieu_kien(self, ho_so):
-        """Kiểm tra điều kiện theo thông tin của học bổng nếu có."""
-        hoc_bong = ho_so.hoc_bong
-        gpa_toi_thieu = self._lay_gia_tri(
-            hoc_bong, "gpa_toi_thieu", "diem_gpa_toi_thieu", "min_gpa",
-            mac_dinh=0
-        )
-        ren_luyen_toi_thieu = self._lay_gia_tri(
-            hoc_bong, "diem_ren_luyen_toi_thieu",
-            "ren_luyen_toi_thieu", "min_diem_ren_luyen",
-            mac_dinh=0
-        )
+    def _kiem_tra_nguoi_duyet(self, hs, nguoi_dung):
+        nguoi_dung = self._bat_buoc(nguoi_dung, "tên người duyệt")
+        if nguoi_dung.lower() == hs.nguoi_de_xuat.lower():
+            raise ValueError("Người đề xuất không được tự phê duyệt hoặc từ chối.")
+        return nguoi_dung
 
+    def _giao_dich(self):
+        return _GiaoDich(self)
+
+    def _luu(self):
+        self.__luu_tru.ghi([h.to_dict() for h in self.danh_sach_ho_so])
+
+
+class _GiaoDich:
+    """Lưu sau khi thay đổi; nếu có lỗi thì trả các hồ sơ về như cũ."""
+
+    def __init__(self, xet):
+        self.xet = xet
+
+    def __enter__(self):
+        self.cu = [(h, h.to_dict()) for h in self.xet.danh_sach_ho_so]
+
+    def __exit__(self, loai_loi, loi, tb):
         try:
-            gpa_toi_thieu = float(gpa_toi_thieu)
-            ren_luyen_toi_thieu = int(ren_luyen_toi_thieu)
-        except (TypeError, ValueError):
-            gpa_toi_thieu = 0
-            ren_luyen_toi_thieu = 0
-
-        ly_do = []
-        if ho_so.gpa < gpa_toi_thieu:
-            ly_do.append(f"GPA chưa đạt mức tối thiểu {gpa_toi_thieu:g}")
-        if ho_so.diem_ren_luyen < ren_luyen_toi_thieu:
-            ly_do.append(
-                f"Điểm rèn luyện chưa đạt mức tối thiểu {ren_luyen_toi_thieu}"
-            )
-        return len(ly_do) == 0, "; ".join(ly_do)
-
-    def xet_duyet(self, ma_ho_so, chap_nhan=None, ghi_chu=""):
-        """
-        Xét duyệt một hồ sơ.
-        - chap_nhan=True: duyệt nếu đạt điều kiện.
-        - chap_nhan=False: từ chối.
-        - chap_nhan=None: tự xét điều kiện học bổng.
-        """
-        ho_so = next(
-            (hs for hs in self.danh_sach_ho_so
-             if hs.ma_ho_so == str(ma_ho_so).strip()),
-            None,
-        )
-        if ho_so is None:
-            print(f"Không tìm thấy hồ sơ {ma_ho_so}.")
-            return False
-
-        if chap_nhan is False:
-            ho_so.tu_choi(ghi_chu or "Không được chấp nhận.")
-            self.ket_qua[ho_so.ma_ho_so] = ho_so.trang_thai
-            return False
-
-        dat_dieu_kien, ly_do = self._kiem_tra_dieu_kien(ho_so)
-        if chap_nhan is True and not dat_dieu_kien:
-            ho_so.tu_choi(ghi_chu or ly_do)
-            self.ket_qua[ho_so.ma_ho_so] = ho_so.trang_thai
-            return False
-
-        if dat_dieu_kien:
-            ho_so.duyet(ghi_chu or "Đạt điều kiện học bổng.")
-            self.ket_qua[ho_so.ma_ho_so] = ho_so.trang_thai
-            return True
-
-        ho_so.tu_choi(ghi_chu or ly_do)
-        self.ket_qua[ho_so.ma_ho_so] = ho_so.trang_thai
+            if loai_loi is None:
+                self.xet._luu()
+                return False
+        except Exception:
+            self._hoan_tac()
+            raise
+        self._hoan_tac()
         return False
 
-    def hien_thi_ket_qua(self):
-        """Hiển thị danh sách hồ sơ và kết quả xét duyệt."""
-        if not self.danh_sach_ho_so:
-            print("Chưa có hồ sơ học bổng nào.")
-            return
-
-        print("\n===== KẾT QUẢ XÉT DUYỆT HỌC BỔNG =====")
-        for ho_so in self.danh_sach_ho_so:
-            ho_so.hien_thi()
+    def _hoan_tac(self):
+        for h, du_lieu in self.cu:
+            h.__dict__.update(du_lieu)
