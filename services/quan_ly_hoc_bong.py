@@ -5,7 +5,7 @@ from services.xu_ly_du_lieu import XuLyDuLieu
 
 class QuanLyHocBong:
     def __init__(self):
-        self.danh_sach = []
+    D    self.danh_sach = []
         self.duong_dan = "data/hoc_bong.json"
         self.doc_du_lieu()
 
