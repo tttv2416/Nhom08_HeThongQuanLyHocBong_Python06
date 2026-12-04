@@ -12,11 +12,13 @@ class HoSoHocBong:
 
     TRUONG = ("ma_ho_so", "ma_sv", "ma_hb", "gpa", "diem_ren_luyen",
               "diem_mon_thap_nhat", "gia_tri", "ly_do", "trang_thai",
-              "ghi_chu", "nguoi_de_xuat", "nguoi_duyet")
+              "ghi_chu", "nguoi_de_xuat", "nguoi_duyet", "minh_chung",
+              "diem_xet", "chi_tiet_diem")
 
     def __init__(self, ma_ho_so, ma_sv, ma_hb, gpa, diem_ren_luyen,
                  diem_mon_thap_nhat, gia_tri, ly_do="", trang_thai=CHO_XET,
-                 ghi_chu="", nguoi_de_xuat="", nguoi_duyet=""):
+                 ghi_chu="", nguoi_de_xuat="", nguoi_duyet="", minh_chung="",
+                 diem_xet=None, chi_tiet_diem=None):
         self.ma_ho_so = str(ma_ho_so).strip()
         self.ma_sv = str(ma_sv).strip()
         self.ma_hb = str(ma_hb).strip()
@@ -30,11 +32,16 @@ class HoSoHocBong:
         self.ghi_chu = ghi_chu
         self.nguoi_de_xuat = nguoi_de_xuat
         self.nguoi_duyet = nguoi_duyet
+        self.minh_chung = str(minh_chung or "").strip()
+        self.diem_xet = None if diem_xet in (None, "") else float(diem_xet)
+        self.chi_tiet_diem = dict(chi_tiet_diem or {})
 
         if not self.ma_ho_so:
             raise ValueError("Mã hồ sơ không được để trống.")
         if not 0 <= self.diem_mon_thap_nhat <= 10:
             raise ValueError("Điểm môn thấp nhất phải từ 0 đến 10.")
+        if self.diem_xet is not None and not 0 <= self.diem_xet <= 100:
+            raise ValueError("Điểm xét phải từ 0 đến 100.")
         if self.trang_thai not in self.CAC_TRANG_THAI:
             raise ValueError(f"Trạng thái không hợp lệ: {self.trang_thai}")
 
@@ -44,7 +51,14 @@ class HoSoHocBong:
     @classmethod
     def from_dict(cls, data):
         try:
-            return cls(**{t: data[t] for t in cls.TRUONG})
+            bat_buoc = cls.TRUONG[:12]
+            du_lieu = {t: data[t] for t in bat_buoc}
+            du_lieu.update({
+                "minh_chung": data.get("minh_chung", ""),
+                "diem_xet": data.get("diem_xet"),
+                "chi_tiet_diem": data.get("chi_tiet_diem", {}),
+            })
+            return cls(**du_lieu)
         except (KeyError, TypeError) as e:
             raise ValueError(f"Hồ sơ sai định dạng: {e}") from None
 

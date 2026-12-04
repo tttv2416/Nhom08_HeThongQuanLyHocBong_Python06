@@ -1,15 +1,31 @@
-"""Nghiệp vụ nộp hồ sơ, xếp hạng và phê duyệt học bổng."""
+"""Nghiệp vụ nộp hồ sơ, xếp hạng và phê duyệt học bổng.
+
+Mọi thao tác nhận `tai_khoan` (đối tượng TaiKhoan đã đăng nhập), KHÔNG nhận tên gõ tay:
+  - quyền được kiểm tra ở đây (tầng services), không chỉ ẩn nút trên giao diện;
+  - danh tính người đề xuất / người duyệt lấy từ tài khoản nên không thể giả mạo.
+"""
 
 import os
 
 from config import DUONG_DAN_HO_SO
 from models.ho_so_hoc_bong import HoSoHocBong as HS
+from models.tai_khoan import SINH_VIEN
 from services.luu_tru_json import LuuTruJSON
 from services.nhat_ky import NhatKy
+from services.phan_quyen import LoiPhanQuyen, yeu_cau_quyen
 
 
 def _khoa_xep_hang(hs):
-    return (-hs.gpa, -hs.diem_ren_luyen, -hs.diem_mon_thap_nhat, hs.ma_sv)
+    return (
+        -(hs.diem_xet if hs.diem_xet is not None else 0),
+        -hs.gpa, -hs.diem_ren_luyen, -hs.diem_mon_thap_nhat, hs.ma_sv,
+    )
+
+
+def _chi_tiet_diem(hs):
+    return " + ".join(
+        f"{ten} {diem:.2f}" for ten, diem in hs.chi_tiet_diem.items()
+    )
 
 
 class XetDuyetHocBong:
@@ -18,9 +34,22 @@ class XetDuyetHocBong:
         self.ql_hb = ql_hb
         self.__luu_tru = LuuTruJSON(duong_dan)
         self.nhat_ky = NhatKy(os.path.join(os.path.dirname(duong_dan), "nhat_ky.log"))
+        self.danh_sach_ho_so = []
+        self.doc_du_lieu()
+
+    def doc_du_lieu(self):
+        """Nạp lại hồ sơ từ JSON để các trang luôn dùng dữ liệu mới nhất trên đĩa."""
         self.danh_sach_ho_so = [HS.from_dict(d) for d in self.__luu_tru.doc()]
+        return self.danh_sach_ho_so
 
     # ---------- Tra cứu ----------
+    def ho_so_hien_thi(self, tai_khoan):
+        """Hồ sơ mà tài khoản được phép xem (sinh viên chỉ thấy hồ sơ của mình)."""
+        yeu_cau_quyen(tai_khoan, "xem_ho_so")
+        if tai_khoan.vai_tro == SINH_VIEN:
+            return [h for h in self.danh_sach_ho_so if h.ma_sv == tai_khoan.ma_sv]
+        return list(self.danh_sach_ho_so)
+
     def tim_ho_so(self, ma_ho_so):
         ma = str(ma_ho_so).strip()
         hs = next((h for h in self.danh_sach_ho_so if h.ma_ho_so == ma), None)
@@ -34,6 +63,10 @@ class XetDuyetHocBong:
     def co_ho_so_hoc_bong(self, ma_hb):
         return bool(self.ho_so_cua_hoc_bong(ma_hb))
 
+    def co_ho_so_sinh_vien(self, ma_sv):
+        """Dùng làm ràng buộc khi xóa sinh viên."""
+        return any(h.ma_sv == str(ma_sv).strip() for h in self.danh_sach_ho_so)
+
     def _hoc_bong(self, ma_hb):
         hb = self.ql_hb.tim_hoc_bong(ma_hb)
         if hb is None:
@@ -44,80 +77,103 @@ class XetDuyetHocBong:
         return sum(h.trang_thai == HS.DA_DUYET for h in self.ho_so_cua_hoc_bong(ma_hb))
 
     # ---------- Nghiệp vụ ----------
-    def nop_ho_so(self, ma_sv, ma_hb, diem_mon_thap_nhat, nguoi_dung, ly_do="", hom_nay=None):
+    def nop_ho_so(self, tai_khoan, ma_sv, ma_hb, diem_mon_thap_nhat, ly_do="",
+                  hom_nay=None, minh_chung=""):
+        yeu_cau_quyen(tai_khoan, "nop_ho_so")
+        ma_sv = str(ma_sv).strip()
+        if tai_khoan.vai_tro == SINH_VIEN and ma_sv != tai_khoan.ma_sv:
+            raise LoiPhanQuyen("Sinh viên chỉ được nộp hồ sơ của chính mình.")
         sv = self.ql_sv.lay_theo_ma(ma_sv)
         if sv is None:
             raise ValueError("Không tìm thấy sinh viên.")
         hb = self._hoc_bong(ma_hb)
         if not hb.dang_mo(hom_nay):
             raise ValueError(f"Không nhận hồ sơ: học bổng {hb.trang_thai_xet(hom_nay).lower()}.")
+        minh_chung = str(minh_chung or "").strip()
+        if hb.can_minh_chung and not minh_chung:
+            raise ValueError("Học bổng này yêu cầu cung cấp tên hoặc mã minh chứng.")
         if any(h.ma_sv == sv.ma_sv for h in self.ho_so_cua_hoc_bong(hb.ma_hoc_bong)):
             raise ValueError("Sinh viên đã nộp hồ sơ cho học bổng này.")
         so = max((int(h.ma_ho_so[2:]) for h in self.danh_sach_ho_so), default=0) + 1
         hs = HS(f"HS{so:04d}", sv.ma_sv, hb.ma_hoc_bong, sv.gpa, sv.diem_ren_luyen,
-                diem_mon_thap_nhat, hb.gia_tri, ly_do)
+                diem_mon_thap_nhat, hb.gia_tri, ly_do,
+                minh_chung=minh_chung)  # điểm chụp lại từ SinhVien lúc nộp
         self.danh_sach_ho_so.append(hs)
         try:
             self._luu()
         except Exception:
             self.danh_sach_ho_so.remove(hs)
             raise
-        self.nhat_ky.ghi(nguoi_dung, "NOP_HO_SO", hs.ma_sv, hs.ma_ho_so)
+        self.nhat_ky.ghi(tai_khoan.ten_dang_nhap, "NOP_HO_SO", hs.ma_sv, hs.ma_ho_so)
         return hs
 
-    def xep_hang(self, ma_hb, nguoi_dung, hom_nay=None):
+    def xep_hang(self, tai_khoan, ma_hb, hom_nay=None):
         """Sau khi hết hạn: loại hồ sơ không đạt, xếp hạng, đề xuất theo số suất còn lại."""
+        yeu_cau_quyen(tai_khoan, "xep_hang")
         hb = self._hoc_bong(ma_hb)
-        nguoi_dung = self._bat_buoc(nguoi_dung, "tên người đề xuất")
         if hb.trang_thai_xet(hom_nay) != "Đã đóng":
             raise ValueError("Chỉ xếp hạng sau khi đã hết hạn nhận hồ sơ.")
         can_xet = [h for h in self.ho_so_cua_hoc_bong(hb.ma_hoc_bong)
-                   if h.trang_thai in (HS.CHO_XET, HS.DE_XUAT, HS.DU_BI)]
+                   if h.trang_thai in (HS.CHO_XET, HS.KHONG_DAT, HS.DE_XUAT, HS.DU_BI)]
         with self._giao_dich():
             dat = []
             for h in can_xet:
-                loi = hb.kiem_tra_dieu_kien(h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat)
+                h.diem_xet, h.chi_tiet_diem = hb.tinh_diem_xet(
+                    h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat
+                )
+                loi = hb.kiem_tra_dieu_kien(
+                    h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat, h.minh_chung
+                )
                 if loi:
-                    h.trang_thai, h.ghi_chu = HS.KHONG_DAT, "; ".join(loi)
+                    h.trang_thai = HS.KHONG_DAT
+                    h.ghi_chu = (
+                        f"Không đạt: {'; '.join(loi)} · "
+                        f"Điểm xét {h.diem_xet:.2f}/100 ({_chi_tiet_diem(h)})"
+                    )
                 else:
                     dat.append(h)
             dat.sort(key=_khoa_xep_hang)
             con_lai = max(hb.so_suat - self._so_da_duyet(hb.ma_hoc_bong), 0)
             for i, h in enumerate(dat):
                 h.trang_thai = HS.DE_XUAT if i < con_lai else HS.DU_BI
-                h.ghi_chu = f"Hạng {i + 1}"
-                h.nguoi_de_xuat = nguoi_dung
-        self.nhat_ky.ghi(nguoi_dung, "XEP_HANG", "-", hb.ma_hoc_bong)
+                h.ghi_chu = (
+                    f"Hạng {i + 1} · Điểm xét {h.diem_xet:.2f}/100 "
+                    f"({_chi_tiet_diem(h)})"
+                )
+                h.nguoi_de_xuat = tai_khoan.ten_dang_nhap
+        self.nhat_ky.ghi(tai_khoan.ten_dang_nhap, "XEP_HANG", "-", hb.ma_hoc_bong)
         return dat
 
-    def phe_duyet(self, ma_ho_so, nguoi_dung):
+    def phe_duyet(self, tai_khoan, ma_ho_so):
+        yeu_cau_quyen(tai_khoan, "phe_duyet")
         hs = self.tim_ho_so(ma_ho_so)
-        nguoi_dung = self._kiem_tra_nguoi_duyet(hs, nguoi_dung)
+        self._kiem_tra_khac_nguoi_de_xuat(hs, tai_khoan)
         if hs.trang_thai != HS.DE_XUAT:
             raise ValueError("Chỉ phê duyệt hồ sơ đang ở trạng thái Đề xuất.")
         if self._so_da_duyet(hs.ma_hb) >= self._hoc_bong(hs.ma_hb).so_suat:
             raise ValueError("Học bổng đã hết suất.")
         with self._giao_dich():
-            hs.trang_thai, hs.nguoi_duyet = HS.DA_DUYET, nguoi_dung
-        self.nhat_ky.ghi(nguoi_dung, "PHE_DUYET", hs.ma_sv, hs.ma_ho_so)
+            hs.trang_thai, hs.nguoi_duyet = HS.DA_DUYET, tai_khoan.ten_dang_nhap
+        self.nhat_ky.ghi(tai_khoan.ten_dang_nhap, "PHE_DUYET", hs.ma_sv, hs.ma_ho_so)
         return hs
 
-    def tu_choi(self, ma_ho_so, nguoi_dung, ly_do):
+    def tu_choi(self, tai_khoan, ma_ho_so, ly_do):
         """Từ chối; nếu hồ sơ đang được đề xuất thì đôn người dự bị đầu tiên lên."""
+        yeu_cau_quyen(tai_khoan, "phe_duyet")
         hs = self.tim_ho_so(ma_ho_so)
-        nguoi_dung = self._kiem_tra_nguoi_duyet(hs, nguoi_dung)
+        self._kiem_tra_khac_nguoi_de_xuat(hs, tai_khoan)
         ly_do = self._bat_buoc(ly_do, "lý do từ chối")
         if hs.trang_thai not in (HS.DE_XUAT, HS.DU_BI):
             raise ValueError("Chỉ từ chối hồ sơ đang Đề xuất hoặc Dự bị.")
         dang_de_xuat = hs.trang_thai == HS.DE_XUAT
         with self._giao_dich():
-            hs.trang_thai, hs.ghi_chu, hs.nguoi_duyet = HS.TU_CHOI, ly_do, nguoi_dung
+            hs.trang_thai, hs.ghi_chu, hs.nguoi_duyet = HS.TU_CHOI, ly_do, tai_khoan.ten_dang_nhap
             if dang_de_xuat:
                 du_bi = sorted((h for h in self.ho_so_cua_hoc_bong(hs.ma_hb)
                                 if h.trang_thai == HS.DU_BI), key=_khoa_xep_hang)
                 if du_bi:
                     du_bi[0].trang_thai = HS.DE_XUAT
-        self.nhat_ky.ghi(nguoi_dung, "TU_CHOI", hs.ma_sv, f"{hs.ma_ho_so}: {ly_do}")
+        self.nhat_ky.ghi(tai_khoan.ten_dang_nhap, "TU_CHOI", hs.ma_sv, f"{hs.ma_ho_so}: {ly_do}")
         return hs
 
     # ---------- Nội bộ ----------
@@ -128,11 +184,11 @@ class XetDuyetHocBong:
             raise ValueError(f"Phải nhập {ten}.")
         return gia_tri
 
-    def _kiem_tra_nguoi_duyet(self, hs, nguoi_dung):
-        nguoi_dung = self._bat_buoc(nguoi_dung, "tên người duyệt")
-        if nguoi_dung.lower() == hs.nguoi_de_xuat.lower():
+    @staticmethod
+    def _kiem_tra_khac_nguoi_de_xuat(hs, tai_khoan):
+        """Người đề xuất khác người duyệt. So theo tên đăng nhập của tài khoản (không gõ tay)."""
+        if tai_khoan.ten_dang_nhap == str(hs.nguoi_de_xuat).strip().lower():
             raise ValueError("Người đề xuất không được tự phê duyệt hoặc từ chối.")
-        return nguoi_dung
 
     def _giao_dich(self):
         return _GiaoDich(self)

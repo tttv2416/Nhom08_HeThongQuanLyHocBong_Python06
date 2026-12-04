@@ -1,0 +1,47 @@
+[
+    {
+        "ten_dang_nhap": "admin",
+        "ho_ten": "Quản trị viên",
+        "vai_tro": "quan_tri",
+        "muoi": "fd0d18bd4ba9a3a307f19fca771c61ab",
+        "mat_khau_bam": "639af481fc5d086a23adb3ccc06a37515bd7d43053c3b1594cf60e0062c3fd99",
+        "ma_sv": "",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "ph_123",
+        "ho_ten": "Đặng Khánh Linh",
+        "vai_tro": "sinh_vien",
+        "muoi": "543e99ec8a9312c80c08cca82e6324e4",
+        "mat_khau_bam": "e18bdfb2e0ab2946e2d1fda83bfe9bb023574b696d6badf4701771fc3474046d",
+        "ma_sv": "2044240305",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "mai",
+        "ho_ten": "Đỗ Ngọc Mai",
+        "vai_tro": "sinh_vien",
+        "muoi": "4819464fa2c6aff6b8550c79e2a28956",
+        "mat_khau_bam": "cb5aa8ac872e1a5cf263fbe96b42ad4c098a8b8cf9da038398fb3b672fc76b35",
+        "ma_sv": "2044240205",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "dv1",
+        "ho_ten": "Mai",
+        "vai_tro": "can_bo_ctsv",
+        "muoi": "15cf3e95d164bf23e583a7112ed808b3",
+        "mat_khau_bam": "6d4b9146f5348efd882ad4ffa364ff46f1368ea8532dac49c22dcd5f3113bb2c",
+        "ma_sv": "",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "vi123",
+        "ho_ten": "tuong vi",
+        "vai_tro": "hoi_dong",
+        "muoi": "e6bfd4d2f3e7d8e645b57d60ffd5dd12",
+        "mat_khau_bam": "bf4ae91e40053c955946efcbe66841a3820924eeb1fe3c1e55baecf471d9e1bd",
+        "ma_sv": "",
+        "hoat_dong": true
+    }
+]

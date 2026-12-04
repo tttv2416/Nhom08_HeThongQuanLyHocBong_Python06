@@ -86,7 +86,7 @@ def menu():
     print(" 0. Thoát")
 
 
-def main():
+def main_console():
     try:
         ql_sv = QuanLySinhVien()
         ql_hb = QuanLyHocBong()
@@ -160,6 +160,13 @@ def main():
                 print("Lựa chọn không hợp lệ.")
         except (DuLieuKhongHopLeError, LoiFileError, ValueError) as e:
             print("Lỗi:", e)
+
+
+def main():
+    """Điểm khởi chạy mặc định: mở ứng dụng giao diện có đăng nhập và phân quyền."""
+    from ui.cua_so_chinh import main as main_giao_dien
+
+    main_giao_dien()
 
 
 if __name__ == "__main__":
