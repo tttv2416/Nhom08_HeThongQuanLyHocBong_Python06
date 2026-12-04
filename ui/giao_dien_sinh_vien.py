@@ -1,8 +1,8 @@
 """Module ui/giao_dien_sinh_vien.py
 Người phụ trách: Nguyễn Thị Đông Phương - 2044240275
 
-Cửa sổ độc lập cho phần quản lý sinh viên: python -m ui.giao_dien_sinh_vien
-Logic giao diện nằm trong ui/sinh_vien_frame.py.
+Khả năng tương thích cho lệnh chạy cũ: python -m ui.giao_dien_sinh_vien.
+Ứng dụng luôn chuyển qua cửa sổ chính để dùng đăng nhập và phân quyền chung.
 """
 
 import tkinter as tk
@@ -87,16 +87,9 @@ class UngDungSinhVien(tk.Tk):
 
 
 def main():
-    try:
-        ql = QuanLySinhVien()
-    except LoiFileError as e:
-        goc = tk.Tk()
-        goc.withdraw()
-        messagebox.showerror("Không đọc được dữ liệu",
-                             f"{e}\n\nỨng dụng sẽ đóng để tránh ghi đè dữ liệu.")
-        goc.destroy()
-        return
-    UngDungSinhVien(ql).mainloop()
+    from ui.cua_so_chinh import main as main_giao_dien
+
+    main_giao_dien()
 
 
 if __name__ == "__main__":

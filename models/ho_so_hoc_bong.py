@@ -1,72 +1,69 @@
-class HoSoHocBong:
-    """Lưu thông tin hồ sơ đăng ký học bổng của một sinh viên."""
+"""Hồ sơ đăng ký học bổng và các trạng thái xét duyệt."""
 
-    def __init__(
-        self,
-        ma_ho_so,
-        sinh_vien,
-        hoc_bong,
-        gpa,
-        diem_ren_luyen,
-        ly_do="",
-        trang_thai="Chờ xét duyệt",
-    ):
+
+class HoSoHocBong:
+    CHO_XET = "Chờ xét"
+    KHONG_DAT = "Không đạt"
+    DE_XUAT = "Đề xuất"
+    DU_BI = "Dự bị"
+    DA_DUYET = "Đã duyệt"
+    TU_CHOI = "Từ chối"
+    CAC_TRANG_THAI = (CHO_XET, KHONG_DAT, DE_XUAT, DU_BI, DA_DUYET, TU_CHOI)
+
+    TRUONG = ("ma_ho_so", "ma_sv", "ma_hb", "gpa", "diem_ren_luyen",
+              "diem_mon_thap_nhat", "gia_tri", "ly_do", "trang_thai",
+              "ghi_chu", "nguoi_de_xuat", "nguoi_duyet", "minh_chung",
+              "diem_xet", "chi_tiet_diem")
+
+    def __init__(self, ma_ho_so, ma_sv, ma_hb, gpa, diem_ren_luyen,
+                 diem_mon_thap_nhat, gia_tri, ly_do="", trang_thai=CHO_XET,
+                 ghi_chu="", nguoi_de_xuat="", nguoi_duyet="", minh_chung="",
+                 diem_xet=None, chi_tiet_diem=None):
         self.ma_ho_so = str(ma_ho_so).strip()
-        self.sinh_vien = sinh_vien
-        self.hoc_bong = hoc_bong
+        self.ma_sv = str(ma_sv).strip()
+        self.ma_hb = str(ma_hb).strip()
+        # Điểm được chụp lại tại thời điểm nộp hồ sơ
         self.gpa = float(gpa)
-        self.diem_ren_luyen = int(diem_ren_luyen)
+        self.diem_ren_luyen = float(diem_ren_luyen)
+        self.diem_mon_thap_nhat = float(diem_mon_thap_nhat)
+        self.gia_tri = gia_tri
         self.ly_do = ly_do
         self.trang_thai = trang_thai
-        self.ghi_chu = ""
+        self.ghi_chu = ghi_chu
+        self.nguoi_de_xuat = nguoi_de_xuat
+        self.nguoi_duyet = nguoi_duyet
+        self.minh_chung = str(minh_chung or "").strip()
+        self.diem_xet = None if diem_xet in (None, "") else float(diem_xet)
+        self.chi_tiet_diem = dict(chi_tiet_diem or {})
 
         if not self.ma_ho_so:
             raise ValueError("Mã hồ sơ không được để trống.")
-        if not 0 <= self.gpa <= 4:
-            raise ValueError("GPA phải nằm trong khoảng từ 0 đến 4.")
-        if not 0 <= self.diem_ren_luyen <= 100:
-            raise ValueError("Điểm rèn luyện phải nằm trong khoảng từ 0 đến 100.")
+        if not 0 <= self.diem_mon_thap_nhat <= 10:
+            raise ValueError("Điểm môn thấp nhất phải từ 0 đến 10.")
+        if self.diem_xet is not None and not 0 <= self.diem_xet <= 100:
+            raise ValueError("Điểm xét phải từ 0 đến 100.")
+        if self.trang_thai not in self.CAC_TRANG_THAI:
+            raise ValueError(f"Trạng thái không hợp lệ: {self.trang_thai}")
 
-    def duyet(self, ghi_chu=""):
-        """Chuyển hồ sơ sang trạng thái đã duyệt."""
-        self.trang_thai = "Đã duyệt"
-        self.ghi_chu = ghi_chu
+    def to_dict(self):
+        return {t: getattr(self, t) for t in self.TRUONG}
 
-    def tu_choi(self, ly_do_tu_choi=""):
-        """Từ chối hồ sơ và lưu lý do."""
-        self.trang_thai = "Từ chối"
-        self.ghi_chu = ly_do_tu_choi
+    @classmethod
+    def from_dict(cls, data):
+        try:
+            bat_buoc = cls.TRUONG[:12]
+            du_lieu = {t: data[t] for t in bat_buoc}
+            du_lieu.update({
+                "minh_chung": data.get("minh_chung", ""),
+                "diem_xet": data.get("diem_xet"),
+                "chi_tiet_diem": data.get("chi_tiet_diem", {}),
+            })
+            return cls(**du_lieu)
+        except (KeyError, TypeError) as e:
+            raise ValueError(f"Hồ sơ sai định dạng: {e}") from None
 
-    @staticmethod
-    def _lay_thuoc_tinh(obj, *ten_thuoc_tinh, mac_dinh="Chưa có"):
-        for ten in ten_thuoc_tinh:
-            if hasattr(obj, ten):
-                return getattr(obj, ten)
-        return mac_dinh
-
-    def hien_thi(self):
-        """In thông tin hồ sơ ra màn hình."""
-        ten_sinh_vien = self._lay_thuoc_tinh(
-            self.sinh_vien, "ho_ten", "ten", "name", "ten_sinh_vien"
-        )
-        ma_sinh_vien = self._lay_thuoc_tinh(
-            self.sinh_vien, "ma_sinh_vien", "ma_sv", "ma", "student_id"
-        )
-        ten_hoc_bong = self._lay_thuoc_tinh(
-            self.hoc_bong, "ten_hoc_bong", "ten", "name"
-        )
-        ma_hoc_bong = self._lay_thuoc_tinh(
-            self.hoc_bong, "ma_hoc_bong", "ma_hb", "ma", "scholarship_id"
-        )
-
-        print("-" * 45)
-        print(f"Mã hồ sơ: {self.ma_ho_so}")
-        print(f"Sinh viên: {ten_sinh_vien} (Mã: {ma_sinh_vien})")
-        print(f"Học bổng: {ten_hoc_bong} (Mã: {ma_hoc_bong})")
-        print(f"GPA: {self.gpa:.2f}/4.0")
-        print(f"Điểm rèn luyện: {self.diem_ren_luyen}/100")
-        print(f"Lý do đăng ký: {self.ly_do}")
-        print(f"Trạng thái: {self.trang_thai}")
-        if self.ghi_chu:
-            print(f"Ghi chú: {self.ghi_chu}")
-        print("-" * 45)
+    def __str__(self):
+        dong = (f"{self.ma_ho_so} | SV {self.ma_sv} | HB {self.ma_hb} | "
+                f"GPA {self.gpa:.2f} | ĐRL {self.diem_ren_luyen:g} | "
+                f"Môn thấp nhất {self.diem_mon_thap_nhat:g} | {self.trang_thai}")
+        return f"{dong} ({self.ghi_chu})" if self.ghi_chu else dong

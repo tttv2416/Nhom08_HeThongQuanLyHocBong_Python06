@@ -1,42 +1,99 @@
 [
     {
-        "ma_ho_so": "HS001",
-        "ma_sv": "2044240101",
-        "ma_hoc_bong": "HB02",
-        "gpa": 3.82,
-        "diem_ren_luyen": 95,
-        "ly_do": "Thành tích học tập xuất sắc",
-        "trang_thai": "Đã duyệt",
-        "ghi_chu": "Sinh viên đủ điều kiện nhận học bổng."
-    },
-    {
-        "ma_ho_so": "HS002",
-        "ma_sv": "2044240203",
-        "ma_hoc_bong": "HB01",
-        "gpa": 3.25,
-        "diem_ren_luyen": 85,
-        "ly_do": "Đạt điều kiện khuyến khích học tập",
-        "trang_thai": "Chờ xét duyệt",
-        "ghi_chu": ""
-    },
-    {
-        "ma_ho_so": "HS003",
+        "ma_ho_so": "HS0001",
         "ma_sv": "2044240305",
-        "ma_hoc_bong": "HB02",
+        "ma_hb": "HB03",
         "gpa": 3.7,
-        "diem_ren_luyen": 92,
-        "ly_do": "Nghiên cứu khoa học",
-        "trang_thai": "Chờ xét duyệt",
-        "ghi_chu": ""
+        "diem_ren_luyen": 92.0,
+        "diem_mon_thap_nhat": 8.0,
+        "gia_tri": 3000000,
+        "ly_do": "",
+        "trang_thai": "Không đạt",
+        "ghi_chu": "Không đạt: chưa cung cấp minh chứng bắt buộc · Điểm xét 88.65/100 (GPA 46.25 + Điểm rèn luyện 18.40 + Môn thấp nhất 24.00)",
+        "nguoi_de_xuat": "",
+        "nguoi_duyet": "",
+        "minh_chung": "",
+        "diem_xet": 88.65,
+        "chi_tiet_diem": {
+            "GPA": 46.25,
+            "Điểm rèn luyện": 18.4,
+            "Môn thấp nhất": 24.0
+        }
     },
     {
-        "ma_ho_so": "HS004",
-        "ma_sv": "2044240204",
-        "ma_hoc_bong": "HB03",
-        "gpa": 2.1,
-        "diem_ren_luyen": 60,
-        "ly_do": "Hoàn cảnh khó khăn",
-        "trang_thai": "Từ chối",
-        "ghi_chu": "Hồ sơ bị từ chối bởi người xét duyệt."
+        "ma_ho_so": "HS0002",
+        "ma_sv": "2044240305",
+        "ma_hb": "HB01",
+        "gpa": 3.7,
+        "diem_ren_luyen": 92.0,
+        "diem_mon_thap_nhat": 3.0,
+        "gia_tri": 5000000,
+        "ly_do": "",
+        "trang_thai": "Chờ xét",
+        "ghi_chu": "",
+        "nguoi_de_xuat": "",
+        "nguoi_duyet": "",
+        "minh_chung": "",
+        "diem_xet": null,
+        "chi_tiet_diem": {}
+    },
+    {
+        "ma_ho_so": "HS0003",
+        "ma_sv": "2044240305",
+        "ma_hb": "HB02",
+        "gpa": 3.7,
+        "diem_ren_luyen": 92.0,
+        "diem_mon_thap_nhat": 2.0,
+        "gia_tri": 10000000,
+        "ly_do": "",
+        "trang_thai": "Không đạt",
+        "ghi_chu": "Không đạt: có môn 2 điểm (< 5) · Điểm xét 81.50/100 (GPA 55.50 + Điểm rèn luyện 23.00 + Môn thấp nhất 3.00)",
+        "nguoi_de_xuat": "",
+        "nguoi_duyet": "",
+        "minh_chung": "",
+        "diem_xet": 81.5,
+        "chi_tiet_diem": {
+            "GPA": 55.5,
+            "Điểm rèn luyện": 23.0,
+            "Môn thấp nhất": 3.0
+        }
+    },
+    {
+        "ma_ho_so": "HS0004",
+        "ma_sv": "2044240205",
+        "ma_hb": "HB02",
+        "gpa": 3.66,
+        "diem_ren_luyen": 91.0,
+        "diem_mon_thap_nhat": 5.0,
+        "gia_tri": 10000000,
+        "ly_do": "none",
+        "trang_thai": "Đã duyệt",
+        "ghi_chu": "Hạng 1 · Điểm xét 85.15/100 (GPA 54.90 + Điểm rèn luyện 22.75 + Môn thấp nhất 7.50)",
+        "nguoi_de_xuat": "dv1",
+        "nguoi_duyet": "vi123",
+        "minh_chung": "",
+        "diem_xet": 85.15,
+        "chi_tiet_diem": {
+            "GPA": 54.9,
+            "Điểm rèn luyện": 22.75,
+            "Môn thấp nhất": 7.5
+        }
+    },
+    {
+        "ma_ho_so": "HS0005",
+        "ma_sv": "2044240205",
+        "ma_hb": "HB01",
+        "gpa": 3.66,
+        "diem_ren_luyen": 91.0,
+        "diem_mon_thap_nhat": 5.0,
+        "gia_tri": 5000000,
+        "ly_do": "",
+        "trang_thai": "Chờ xét",
+        "ghi_chu": "",
+        "nguoi_de_xuat": "",
+        "nguoi_duyet": "",
+        "minh_chung": "",
+        "diem_xet": null,
+        "chi_tiet_diem": {}
     }
 ]

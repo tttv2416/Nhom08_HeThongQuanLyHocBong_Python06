@@ -10,3 +10,7 @@ dist/
 
 # Nhật ký thao tác sinh ra khi chạy
 *.log
+
+# Danh sách mã kích hoạt (chỉ lưu bản băm, không đưa dữ liệu chạy vào Git)
+data/ma_kich_hoat.json
+data/ma_kich_hoat.json.bak
