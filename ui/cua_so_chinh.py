@@ -29,6 +29,7 @@ from ui.phan_quyen_frame import PhanQuyenFrame
 from ui.score_meter import ScoreMeter
 from ui.sinh_vien_frame import SinhVienFrame
 from ui.tai_khoan_frame import TaiKhoanFrame
+from ui.hoc_bong_huit_frame import HocBongHUITFrame
 from ui.theme import (FONT, FONT_DAM_NHO, FONT_NHO, FONT_SO_LON, FONT_TIEU_DE, FONT_TIEU_DE_THE,
                       KHOANG, MAU_CHINH, MAU_CHU, MAU_CHU_PHU, MAU_HEADER,
                       MAU_HEADER_PHU, MAU_NEN, MAU_THE, tao_the)
@@ -40,6 +41,7 @@ from ui.dang_nhap import dang_nhap
 # (khóa trang, nhãn trên thanh bên, quyền để mở trang)
 DANH_MUC = (
     ("tong_quan", "Tổng quan", None),
+    ("hoc_bong_huit", "Thông tin học bổng HUIT", "xem_hoc_bong"),
     ("tai_khoan_cua_toi", "Tài khoản của tôi", None),
     ("sinh_vien", "Sinh viên", "xem_sinh_vien"),
     ("ho_so", "Hồ sơ học bổng", "xem_ho_so"),
@@ -228,6 +230,15 @@ class CuaSoChinh(tk.Tk):
                 mo_ho_so=lambda: self.chon_trang("ho_so"),
             )
             self.duyet_hoc_bong.grid(row=0, column=0, sticky="nsew")
+        if "hoc_bong_huit" in self._trang:
+            self.hoc_bong_huit = HocBongHUITFrame(
+                self._trang["hoc_bong_huit"]
+            )
+            self.hoc_bong_huit.grid(
+                row=0,
+                column=0,
+                sticky="nsew"
+            )
 
         if "hoc_bong" in self._trang:
             self.hoc_bong = HocBongFrame(
@@ -276,6 +287,8 @@ class CuaSoChinh(tk.Tk):
     def _lam_moi_trang(self, khoa):
         if khoa == "tai_khoan_cua_toi":
             self.tai_khoan_ca_nhan.lam_moi()
+        elif khoa == "hoc_bong_huit":
+            self.hoc_bong_huit.tai_du_lieu()
         elif khoa == "sinh_vien":
             self.sv.lam_moi_du_lieu()
         elif khoa == "ho_so":
