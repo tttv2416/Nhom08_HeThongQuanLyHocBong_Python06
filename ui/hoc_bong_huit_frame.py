@@ -1,3 +1,4 @@
+
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -16,8 +17,8 @@ class HocBongHUITFrame(tk.Frame):
     Bố cục:
     - Thanh tiêu đề.
     - Thanh tìm kiếm và cập nhật dữ liệu.
-    - Danh sách học bổng bên trái.
-    - Nội dung chi tiết HTML bên phải.
+    - Danh sách học bổng hiển thị toàn màn hình.
+    - Nhấp đúp vào học bổng để mở cửa sổ chi tiết riêng.
     """
 
     MAU_NEN = "#F3F6FB"
@@ -64,7 +65,7 @@ class HocBongHUITFrame(tk.Frame):
             background=self.MAU_TRANG,
             foreground=self.MAU_CHU,
             fieldbackground=self.MAU_TRANG,
-            rowheight=42,
+            rowheight=45,
             borderwidth=0,
             font=("Segoe UI", 10),
         )
@@ -75,7 +76,7 @@ class HocBongHUITFrame(tk.Frame):
             foreground=self.MAU_XANH,
             font=("Segoe UI", 10, "bold"),
             relief="flat",
-            padding=(10, 12),
+            padding=(10, 13),
         )
 
         style.map(
@@ -91,11 +92,11 @@ class HocBongHUITFrame(tk.Frame):
     def _tao_giao_dien(self):
         self.pack(fill="both", expand=True)
 
-        # Khung tổng thể
         khung_chinh = tk.Frame(
             self,
             bg=self.MAU_NEN
         )
+
         khung_chinh.pack(
             fill="both",
             expand=True,
@@ -103,20 +104,30 @@ class HocBongHUITFrame(tk.Frame):
             pady=16
         )
 
-        # ---------------- HEADER ----------------
+        khung_chinh.rowconfigure(2, weight=1)
+        khung_chinh.columnconfigure(0, weight=1)
+
+        # HEADER
 
         header = tk.Frame(
             khung_chinh,
             bg=self.MAU_XANH,
             height=105
         )
-        header.pack(fill="x")
-        header.pack_propagate(False)
+
+        header.grid(
+            row=0,
+            column=0,
+            sticky="ew"
+        )
+
+        header.grid_propagate(False)
 
         khung_tieu_de = tk.Frame(
             header,
             bg=self.MAU_XANH
         )
+
         khung_tieu_de.pack(
             side="left",
             fill="both",
@@ -139,9 +150,12 @@ class HocBongHUITFrame(tk.Frame):
             bg=self.MAU_XANH,
             fg="#DCEBFA",
             font=("Segoe UI", 10),
-        ).pack(anchor="w", pady=(5, 0))
+        ).pack(
+            anchor="w",
+            pady=(5, 0)
+        )
 
-        # ---------------- TOOLBAR ----------------
+        # TOOLBAR
 
         toolbar = tk.Frame(
             khung_chinh,
@@ -149,15 +163,19 @@ class HocBongHUITFrame(tk.Frame):
             highlightbackground=self.MAU_VIEN,
             highlightthickness=1
         )
-        toolbar.pack(
-            fill="x",
-            pady=(14, 14)
+
+        toolbar.grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            pady=(14, 10)
         )
 
         toolbar_inner = tk.Frame(
             toolbar,
             bg=self.MAU_TRANG
         )
+
         toolbar_inner.pack(
             fill="x",
             padx=16,
@@ -170,7 +188,10 @@ class HocBongHUITFrame(tk.Frame):
             bg=self.MAU_TRANG,
             fg=self.MAU_CHU,
             font=("Segoe UI", 10, "bold"),
-        ).pack(side="left", padx=(0, 10))
+        ).pack(
+            side="left",
+            padx=(0, 10)
+        )
 
         self.entry_tim_kiem = tk.Entry(
             toolbar_inner,
@@ -182,6 +203,7 @@ class HocBongHUITFrame(tk.Frame):
             highlightbackground=self.MAU_VIEN,
             highlightcolor=self.MAU_XANH,
         )
+
         self.entry_tim_kiem.pack(
             side="left",
             fill="x",
@@ -209,6 +231,7 @@ class HocBongHUITFrame(tk.Frame):
             padx=14,
             pady=8,
         )
+
         self.btn_xoa_tim_kiem.pack(
             side="left",
             padx=(0, 8)
@@ -228,9 +251,10 @@ class HocBongHUITFrame(tk.Frame):
             padx=15,
             pady=8,
         )
+
         self.btn_cap_nhat.pack(side="left")
 
-        # ---------------- STATUS ----------------
+        # STATUS
 
         self.lbl_trang_thai = tk.Label(
             khung_chinh,
@@ -240,91 +264,78 @@ class HocBongHUITFrame(tk.Frame):
             font=("Segoe UI", 9),
             anchor="w",
         )
-        self.lbl_trang_thai.pack(
-            fill="x",
-            pady=(0, 8)
+
+        self.lbl_trang_thai.grid(
+            row=2,
+            column=0,
+            sticky="ew"
         )
 
-        # ---------------- MAIN CONTENT ----------------
+        # DANH SÁCH HỌC BỔNG
 
-        noi_dung = tk.Frame(
+        khung_danh_sach = tk.Frame(
             khung_chinh,
-            bg=self.MAU_NEN
-        )
-        noi_dung.pack(
-            fill="both",
-            expand=True
-        )
-
-        noi_dung.columnconfigure(0, weight=2)
-        noi_dung.columnconfigure(1, weight=5)
-        noi_dung.rowconfigure(0, weight=1)
-
-        self._tao_khung_danh_sach(noi_dung)
-        self._tao_khung_chi_tiet(noi_dung)
-
-    # ---------------------------------------------------------
-    # DANH SÁCH HỌC BỔNG
-    # ---------------------------------------------------------
-
-    def _tao_khung_danh_sach(self, parent):
-        khung = tk.Frame(
-            parent,
             bg=self.MAU_TRANG,
             highlightbackground=self.MAU_VIEN,
             highlightthickness=1
         )
-        khung.grid(
-            row=0,
+
+        khung_danh_sach.grid(
+            row=3,
             column=0,
             sticky="nsew",
-            padx=(0, 8)
+            pady=(0, 5)
         )
 
-        khung.rowconfigure(1, weight=1)
-        khung.columnconfigure(0, weight=1)
+        khung_chinh.rowconfigure(3, weight=1)
 
-        header = tk.Frame(
-            khung,
+        khung_danh_sach.rowconfigure(1, weight=1)
+        khung_danh_sach.columnconfigure(0, weight=1)
+
+        header_danh_sach = tk.Frame(
+            khung_danh_sach,
             bg=self.MAU_TRANG
         )
-        header.grid(
+
+        header_danh_sach.grid(
             row=0,
             column=0,
             sticky="ew",
             padx=16,
-            pady=15
+            pady=14
         )
 
         tk.Label(
-            header,
-            text="Danh sách học bổng",
+            header_danh_sach,
+            text="DANH SÁCH HỌC BỔNG",
             bg=self.MAU_TRANG,
             fg=self.MAU_CHU,
-            font=("Segoe UI", 12, "bold"),
+            font=("Segoe UI", 13, "bold"),
         ).pack(anchor="w")
 
         self.lbl_so_luong = tk.Label(
-            header,
+            header_danh_sach,
             text="0 học bổng",
             bg=self.MAU_TRANG,
             fg=self.MAU_PHU,
             font=("Segoe UI", 9),
         )
+
         self.lbl_so_luong.pack(
             anchor="w",
             pady=(4, 0)
         )
 
         khung_tree = tk.Frame(
-            khung,
+            khung_danh_sach,
             bg=self.MAU_TRANG
         )
+
         khung_tree.grid(
             row=1,
             column=0,
             sticky="nsew",
-            padx=10,
+            padx=12,
             pady=(0, 12)
         )
 
@@ -333,32 +344,48 @@ class HocBongHUITFrame(tk.Frame):
 
         self.tree = ttk.Treeview(
             khung_tree,
-            columns=("ten", "ngay"),
+            columns=("stt", "ten", "ngay"),
             show="headings",
             style="HUIT.Treeview",
             selectmode="browse",
         )
 
         self.tree.heading(
+            "stt",
+            text="STT"
+        )
+
+        self.tree.heading(
             "ten",
             text="Tên học bổng"
         )
+
         self.tree.heading(
             "ngay",
-            text="Cập nhật"
+            text="Ngày cập nhật"
+        )
+
+        self.tree.column(
+            "stt",
+            width=70,
+            minwidth=60,
+            anchor="center",
+            stretch=False
         )
 
         self.tree.column(
             "ten",
-            width=260,
-            minwidth=150,
+            width=750,
+            minwidth=250,
             anchor="w"
         )
+
         self.tree.column(
             "ngay",
-            width=100,
-            minwidth=85,
-            anchor="center"
+            width=180,
+            minwidth=130,
+            anchor="center",
+            stretch=False
         )
 
         thanh_cuon = ttk.Scrollbar(
@@ -366,6 +393,7 @@ class HocBongHUITFrame(tk.Frame):
             orient="vertical",
             command=self.tree.yview
         )
+
         self.tree.configure(
             yscrollcommand=thanh_cuon.set
         )
@@ -375,6 +403,7 @@ class HocBongHUITFrame(tk.Frame):
             column=0,
             sticky="nsew"
         )
+
         thanh_cuon.grid(
             row=0,
             column=1,
@@ -382,134 +411,15 @@ class HocBongHUITFrame(tk.Frame):
         )
 
         self.tree.bind(
-            "<<TreeviewSelect>>",
+            "<Double-1>",
             self.xem_chi_tiet
         )
 
     # ---------------------------------------------------------
-    # KHUNG CHI TIẾT HTML
-    # ---------------------------------------------------------
-
-    def _tao_khung_chi_tiet(self, parent):
-        khung = tk.Frame(
-            parent,
-            bg=self.MAU_TRANG,
-            highlightbackground=self.MAU_VIEN,
-            highlightthickness=1
-        )
-        khung.grid(
-            row=0,
-            column=1,
-            sticky="nsew",
-            padx=(8, 0)
-        )
-
-        khung.rowconfigure(1, weight=1)
-        khung.columnconfigure(0, weight=1)
-
-        header = tk.Frame(
-            khung,
-            bg=self.MAU_TRANG
-        )
-        header.grid(
-            row=0,
-            column=0,
-            sticky="ew",
-            padx=18,
-            pady=15
-        )
-
-        header.columnconfigure(0, weight=1)
-
-        self.lbl_tieu_de_chi_tiet = tk.Label(
-            header,
-            text="Chi tiết học bổng",
-            bg=self.MAU_TRANG,
-            fg=self.MAU_CHU,
-            font=("Segoe UI", 13, "bold"),
-            anchor="w",
-            justify="left",
-            wraplength=700,
-        )
-        self.lbl_tieu_de_chi_tiet.grid(
-            row=0,
-            column=0,
-            sticky="ew"
-        )
-
-        self.lbl_ngay_cap_nhat = tk.Label(
-            header,
-            text="Chọn một học bổng để xem nội dung",
-            bg=self.MAU_TRANG,
-            fg=self.MAU_PHU,
-            font=("Segoe UI", 9),
-            anchor="w",
-        )
-        self.lbl_ngay_cap_nhat.grid(
-            row=1,
-            column=0,
-            sticky="w",
-            pady=(5, 0)
-        )
-
-        self.btn_mo_website = tk.Button(
-            header,
-            text="Mở trang HUIT ↗",
-            command=self.mo_trang_web,
-            bg=self.MAU_XANH_NHAT,
-            fg=self.MAU_XANH,
-            activebackground="#D7E8F8",
-            activeforeground=self.MAU_XANH,
-            relief="flat",
-            cursor="hand2",
-            font=("Segoe UI", 9, "bold"),
-            padx=13,
-            pady=7,
-            state="disabled",
-        )
-        self.btn_mo_website.grid(
-            row=0,
-            column=1,
-            rowspan=2,
-            padx=(12, 0)
-        )
-
-        # Vùng hiển thị HTML
-        khung_html = tk.Frame(
-            khung,
-            bg=self.MAU_TRANG
-        )
-        khung_html.grid(
-            row=1,
-            column=0,
-            sticky="nsew",
-            padx=10,
-            pady=(0, 10)
-        )
-
-        self.html_chi_tiet = HtmlFrame(
-            khung_html,
-            messages_enabled=False,
-            vertical_scrollbar=True,
-        )
-        self.html_chi_tiet.pack(
-            fill="both",
-            expand=True
-        )
-
-        self._hien_thi_html_mac_dinh()
-
-    # ---------------------------------------------------------
-    # HTML HIỂN THỊ
+    # TẠO HTML
     # ---------------------------------------------------------
 
     def _tao_trang_html(self, noi_dung):
-        """
-        Bọc HTML lấy từ HUIT trong giao diện hiện đại.
-
-        Phần nội dung gốc vẫn được giữ nguyên.
-        CSS chỉ thay đổi cách trình bày.
-        """
         return f"""
 <!DOCTYPE html>
 <html lang="vi">
@@ -630,41 +540,6 @@ class HocBongHUITFrame(tk.Frame):
 </html>
 """
 
-    def _hien_thi_html_mac_dinh(self):
-        html = """
-        <html>
-        <head>
-        <meta charset="UTF-8">
-        <style>
-            body {
-                font-family: Arial, sans-serif;
-                background: #ffffff;
-                color: #64748b;
-                text-align: center;
-                padding: 70px 20px;
-            }
-            h2 {
-                color: #174a7e;
-                font-size: 21px;
-            }
-            p {
-                line-height: 1.7;
-                font-size: 14px;
-            }
-        </style>
-        </head>
-        <body>
-            <h2>Chào mừng đến với mục học bổng HUIT</h2>
-            <p>
-                Chọn một học bổng trong danh sách bên trái
-                để xem thông tin chi tiết.
-            </p>
-        </body>
-        </html>
-        """
-
-        self.html_chi_tiet.load_html(html)
-
     # ---------------------------------------------------------
     # TẢI VÀ HIỂN THỊ DỮ LIỆU
     # ---------------------------------------------------------
@@ -685,6 +560,7 @@ class HocBongHUITFrame(tk.Frame):
                 "end",
                 iid=str(index),
                 values=(
+                    index + 1,
                     item.get("ten_hoc_bong", ""),
                     item.get("ngay_cap_nhat", ""),
                 )
@@ -731,62 +607,179 @@ class HocBongHUITFrame(tk.Frame):
 
         self.hien_thi_du_lieu(ket_qua)
 
-        self.lbl_tieu_de_chi_tiet.config(
-            text="Chi tiết học bổng"
-        )
-        self.lbl_ngay_cap_nhat.config(
-            text="Chọn một học bổng để xem nội dung"
-        )
-        self.btn_mo_website.config(state="disabled")
-        self._hien_thi_html_mac_dinh()
-
     def xoa_tim_kiem(self):
         self.entry_tim_kiem.delete(0, "end")
         self.hien_thi_du_lieu(self.du_lieu)
 
     # ---------------------------------------------------------
-    # XEM CHI TIẾT
+    # XEM CHI TIẾT HỌC BỔNG
     # ---------------------------------------------------------
 
     def xem_chi_tiet(self, event=None):
-        lua_chon = self.tree.selection()
+        dong_duoc_chon = self.tree.identify_row(event.y)
 
-        if not lua_chon:
+        if not dong_duoc_chon:
             return
 
         try:
-            index = int(lua_chon[0])
+            index = int(dong_duoc_chon)
             item = self.du_lieu_hien_thi[index]
         except (ValueError, IndexError):
             return
 
-        ten = item.get("ten_hoc_bong", "Chi tiết học bổng")
-        ngay = item.get("ngay_cap_nhat", "")
-        url = item.get("url", "")
+        self.tree.selection_set(dong_duoc_chon)
 
-        self.lbl_tieu_de_chi_tiet.config(
-            text=ten
+        self._mo_cua_so_chi_tiet(item)
+
+    def _mo_cua_so_chi_tiet(self, item):
+        cua_so = tk.Toplevel(self)
+
+        cua_so.title(
+            item.get("ten_hoc_bong", "Chi tiết học bổng")
         )
 
-        self.lbl_ngay_cap_nhat.config(
+        cua_so.geometry("1050x750")
+        cua_so.minsize(750, 500)
+        cua_so.configure(bg=self.MAU_NEN)
+
+        khung_chinh = tk.Frame(
+            cua_so,
+            bg=self.MAU_TRANG
+        )
+
+        khung_chinh.pack(
+            fill="both",
+            expand=True,
+            padx=18,
+            pady=18
+        )
+
+        khung_chinh.rowconfigure(2, weight=1)
+        khung_chinh.columnconfigure(0, weight=1)
+
+        # HEADER
+
+        header = tk.Frame(
+            khung_chinh,
+            bg=self.MAU_XANH
+        )
+
+        header.grid(
+            row=0,
+            column=0,
+            sticky="ew"
+        )
+
+        tk.Label(
+            header,
+            text=item.get("ten_hoc_bong", "Chi tiết học bổng"),
+            bg=self.MAU_XANH,
+            fg="white",
+            font=("Segoe UI", 16, "bold"),
+            anchor="w",
+            justify="left",
+            wraplength=850,
+        ).pack(
+            fill="x",
+            padx=20,
+            pady=(16, 8)
+        )
+
+        ngay = item.get("ngay_cap_nhat", "")
+
+        tk.Label(
+            header,
             text=(
                 f"Cập nhật: {ngay}"
                 if ngay
-                else "Thông tin học bổng"
-            )
+                else "Thông tin học bổng HUIT"
+            ),
+            bg=self.MAU_XANH,
+            fg="#DCEBFA",
+            font=("Segoe UI", 9),
+            anchor="w",
+        ).pack(
+            fill="x",
+            padx=20,
+            pady=(0, 15)
         )
 
-        self.btn_mo_website.config(
-            state="normal" if url else "disabled"
+        # THANH CHỨC NĂNG
+
+        thanh_chuc_nang = tk.Frame(
+            khung_chinh,
+            bg=self.MAU_TRANG
+        )
+
+        thanh_chuc_nang.grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            pady=12
+        )
+
+        url = item.get("url", "")
+
+        tk.Button(
+            thanh_chuc_nang,
+            text="Mở trang HUIT ↗",
+            command=lambda: webbrowser.open(url) if url else None,
+            bg=self.MAU_XANH_NHAT,
+            fg=self.MAU_XANH,
+            activebackground="#D7E8F8",
+            relief="flat",
+            cursor="hand2",
+            font=("Segoe UI", 9, "bold"),
+            padx=14,
+            pady=8,
+            state="normal" if url else "disabled",
+        ).pack(side="left")
+
+        tk.Button(
+            thanh_chuc_nang,
+            text="Đóng cửa sổ",
+            command=cua_so.destroy,
+            bg="#E8EEF5",
+            fg=self.MAU_XANH,
+            activebackground="#D8E5F2",
+            relief="flat",
+            cursor="hand2",
+            font=("Segoe UI", 9, "bold"),
+            padx=14,
+            pady=8,
+        ).pack(side="right")
+
+        # NỘI DUNG HTML
+
+        khung_html = tk.Frame(
+            khung_chinh,
+            bg=self.MAU_TRANG
+        )
+
+        khung_html.grid(
+            row=2,
+            column=0,
+            sticky="nsew"
+        )
+
+        html_chi_tiet = HtmlFrame(
+            khung_html,
+            messages_enabled=False,
+            vertical_scrollbar=True,
+        )
+
+        html_chi_tiet.pack(
+            fill="both",
+            expand=True
         )
 
         noi_dung_html = item.get("noi_dung_html", "")
 
-        # Nếu dữ liệu cũ chưa có HTML, hiển thị văn bản thay thế.
         if not noi_dung_html:
             noi_dung = escape(
                 item.get("noi_dung", "Chưa có nội dung.")
             )
+
             noi_dung_html = (
                 "<div style='white-space: pre-wrap;'>"
                 f"{noi_dung}"
@@ -795,28 +788,10 @@ class HocBongHUITFrame(tk.Frame):
 
         html = self._tao_trang_html(noi_dung_html)
 
-        self.html_chi_tiet.load_html(html)
+        html_chi_tiet.load_html(html)
 
-    # ---------------------------------------------------------
-    # MỞ WEBSITE
-    # ---------------------------------------------------------
-
-    def mo_trang_web(self):
-        lua_chon = self.tree.selection()
-
-        if not lua_chon:
-            return
-
-        try:
-            index = int(lua_chon[0])
-            item = self.du_lieu_hien_thi[index]
-        except (ValueError, IndexError):
-            return
-
-        url = item.get("url", "")
-
-        if url:
-            webbrowser.open(url)
+        cua_so.transient(self.winfo_toplevel())
+        cua_so.focus_force()
 
     # ---------------------------------------------------------
     # CẬP NHẬT DỮ LIỆU
@@ -841,6 +816,7 @@ class HocBongHUITFrame(tk.Frame):
             target=self._xu_ly_cap_nhat,
             daemon=True
         )
+
         luong.start()
 
     def _xu_ly_cap_nhat(self):
@@ -869,6 +845,7 @@ class HocBongHUITFrame(tk.Frame):
         self.du_lieu = ket_qua.get("du_lieu", [])
 
         self.entry_tim_kiem.delete(0, "end")
+
         self.hien_thi_du_lieu(self.du_lieu)
 
         thong_bao = ket_qua.get(
