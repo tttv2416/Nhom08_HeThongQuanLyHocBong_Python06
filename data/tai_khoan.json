@@ -52,5 +52,32 @@
         "mat_khau_bam": "80b96bcb90a76e742e0ff60f16e743251e3fa2c937bcd879d6b0a3e031887eb1",
         "ma_sv": "2044240275",
         "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "tttv",
+        "ho_ten": "van",
+        "vai_tro": "can_bo_ctsv",
+        "muoi": "4ae911634ad7a634e7f283656f0bf37d",
+        "mat_khau_bam": "e6f3bc6c4e4435d29f8cf1b6cb784590af8f4db1725ab5128972ffbf8416d5be",
+        "ma_sv": "",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "tv24",
+        "ho_ten": "vann",
+        "vai_tro": "hoi_dong",
+        "muoi": "093e4d38d7bcc38fcfce837db1771177",
+        "mat_khau_bam": "d2e5c1a4522ff0a79d353aa879e92605b75fb47b391383c6d19a82ce1c11d10f",
+        "ma_sv": "",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "bichngoc",
+        "ho_ten": "Trần Thị Bích Ngọc",
+        "vai_tro": "sinh_vien",
+        "muoi": "8847966c613c9e46b48599ab275fce62",
+        "mat_khau_bam": "c66b8fe6de11f9f3ce556f58f743b48460a8299f084dba5336afd53b4a0c1879",
+        "ma_sv": "2044240402",
+        "hoat_dong": true
     }
 ]

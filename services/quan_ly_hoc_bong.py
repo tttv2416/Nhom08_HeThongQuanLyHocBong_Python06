@@ -6,6 +6,7 @@ giống XetDuyetHocBong, để không chỉ dựa vào việc ẩn nút trên gi
 
 import math
 import os
+import re
 
 from config import DUONG_DAN_HOC_BONG
 from models.hoc_bong import HocBong
@@ -42,39 +43,109 @@ class QuanLyHocBong:
 
     @staticmethod
     def _kiem_tra(hb):
-        hb.ma_hoc_bong = str(hb.ma_hoc_bong).strip()
+        hb.ma_hoc_bong = str(hb.ma_hoc_bong).strip().upper()
         hb.ten_hoc_bong = str(hb.ten_hoc_bong).strip()
-        if not hb.ma_hoc_bong or not hb.ten_hoc_bong:
-            raise ValueError("Mã và tên học bổng không được để trống.")
-        if hb.gia_tri <= 0 or hb.so_suat < 1:
-            raise ValueError("Giá trị phải lớn hơn 0 và số suất ít nhất là 1.")
+
+        if not re.fullmatch(r"[A-Z0-9_-]{2,20}", hb.ma_hoc_bong):
+            raise ValueError(
+                "Mã học bổng phải dài 2-20 ký tự, chỉ gồm chữ in hoa, số, '_' hoặc '-'."
+            )
+
+        if not 3 <= len(hb.ten_hoc_bong) <= 150:
+            raise ValueError("Tên học bổng phải dài từ 3 đến 150 ký tự.")
+
+        cac_truong_chu = {
+            "Loại học bổng": (hb.loai, 100),
+            "Đối tượng": (hb.doi_tuong, 200),
+            "Yêu cầu": (hb.yeu_cau, 500),
+            "Căn cứ": (hb.can_cu, 1000),
+        }
+
+        for ten, (gia_tri, gioi_han) in cac_truong_chu.items():
+            if not isinstance(gia_tri, str):
+                raise ValueError(f"{ten} phải là văn bản.")
+            if len(gia_tri.strip()) > gioi_han:
+                raise ValueError(f"{ten} không được vượt quá {gioi_han} ký tự.")
+
+        def doc_so(gia_tri, ten):
+            if isinstance(gia_tri, bool):
+                raise ValueError(f"{ten} phải là số hợp lệ.")
+            try:
+                so = float(gia_tri)
+            except (ValueError, TypeError):
+                raise ValueError(f"{ten} phải là số hợp lệ.") from None
+
+            if not math.isfinite(so):
+                raise ValueError(f"{ten} không được là NaN hoặc vô cực.")
+            return so
+
+        hb.gia_tri = doc_so(hb.gia_tri, "Giá trị học bổng")
+        hb.gpa_toi_thieu = doc_so(hb.gpa_toi_thieu, "GPA tối thiểu")
+        hb.diem_ren_luyen_toi_thieu = doc_so(
+            hb.diem_ren_luyen_toi_thieu, "Điểm rèn luyện tối thiểu"
+        )
+        hb.diem_mon_toi_thieu = doc_so(
+            hb.diem_mon_toi_thieu, "Điểm môn tối thiểu"
+        )
+
+        so_suat = doc_so(hb.so_suat, "Số suất")
+        if not so_suat.is_integer():
+            raise ValueError("Số suất phải là số nguyên.")
+        hb.so_suat = int(so_suat)
+
+        if hb.gia_tri <= 0:
+            raise ValueError("Giá trị học bổng phải lớn hơn 0.")
+        if hb.so_suat < 1:
+            raise ValueError("Số suất học bổng phải ít nhất là 1.")
         if not 0 <= hb.gpa_toi_thieu <= 4:
             raise ValueError("GPA tối thiểu phải từ 0 đến 4.")
         if not 0 <= hb.diem_ren_luyen_toi_thieu <= 100:
             raise ValueError("Điểm rèn luyện tối thiểu phải từ 0 đến 100.")
         if not 0 <= hb.diem_mon_toi_thieu <= 10:
             raise ValueError("Điểm môn tối thiểu phải từ 0 đến 10.")
-        trong_so = (hb.trong_so_gpa, hb.trong_so_ren_luyen, hb.trong_so_mon)
-        if any(not math.isfinite(trong) or trong < 0 or trong > 100 for trong in trong_so):
+
+        trong_so = (
+            doc_so(hb.trong_so_gpa, "Trọng số GPA"),
+            doc_so(hb.trong_so_ren_luyen, "Trọng số rèn luyện"),
+            doc_so(hb.trong_so_mon, "Trọng số môn học"),
+        )
+
+        if any(trong < 0 or trong > 100 for trong in trong_so):
             raise ValueError("Mỗi trọng số phải nằm trong khoảng 0–100%.")
+
         if abs(sum(trong_so) - 100.0) > 0.01:
             raise ValueError("Tổng trọng số GPA, ĐRL và môn thấp nhất phải bằng 100%.")
-        bd, kt = str(hb.ngay_bat_dau).strip(), str(hb.ngay_ket_thuc).strip()
+
+        hb.trong_so_gpa, hb.trong_so_ren_luyen, hb.trong_so_mon = trong_so
+
+        bd = str(hb.ngay_bat_dau).strip()
+        kt = str(hb.ngay_ket_thuc).strip()
+
         if bd or kt:
             if not (bd and kt):
-                raise ValueError("Phải nhập cả ngày bắt đầu và ngày kết thúc (hoặc để trống cả hai).")
+                raise ValueError(
+                    "Phải nhập cả ngày bắt đầu và ngày kết thúc "
+                    "(hoặc để trống cả hai)."
+                )
+
             try:
                 d1, d2 = hb.doc_ngay(bd), hb.doc_ngay(kt)
             except ValueError:
-                raise ValueError("Ngày phải theo dạng dd/mm/yyyy, ví dụ 25/12/2026.") from None
+                raise ValueError(
+                    "Ngày phải theo dạng dd/mm/yyyy, ví dụ 25/12/2026."
+                ) from None
+
             if d1 > d2:
                 raise ValueError("Ngày bắt đầu phải trước ngày kết thúc.")
+
             hb.ngay_bat_dau, hb.ngay_ket_thuc = bd, kt
 
     def tim_hoc_bong(self, ma_hoc_bong):
-        ma = str(ma_hoc_bong).strip()
-        return next((hb for hb in self.danh_sach if hb.ma_hoc_bong == ma), None)
-
+        ma = str(ma_hoc_bong).strip().upper()
+        return next(
+            (hb for hb in self.danh_sach if hb.ma_hoc_bong == ma),
+            None
+        )
     def them_hoc_bong(self, tai_khoan, hoc_bong):
         yeu_cau_quyen(tai_khoan, "sua_hoc_bong")
         self._kiem_tra(hoc_bong)
