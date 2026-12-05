@@ -1,4 +1,5 @@
 from datetime import datetime, date
+import re
 import unicodedata
 
 DINH_DANG_NGAY = "%d/%m/%Y"
@@ -21,7 +22,7 @@ class HocBong:
 
         self.ma_hoc_bong = ma_hoc_bong
         self.ten_hoc_bong = ten_hoc_bong
-        self.gia_tri = float(str(gia_tri).replace(" ", "").replace(".", "").replace(",", "") or 0)                 # giá trị MỖI SUẤT (VNĐ)
+        self.gia_tri = self._doc_so_tien(gia_tri)   # giá trị MỖI SUẤT (VNĐ)
         self.gpa_toi_thieu = gpa_toi_thieu
         self.diem_ren_luyen_toi_thieu = diem_ren_luyen_toi_thieu
 
@@ -34,16 +35,31 @@ class HocBong:
         self.ngay_ket_thuc = ngay_ket_thuc          # dd/mm/yyyy
         self.can_cu = can_cu                        # điều kiện lấy từ đâu
         self.xet_tu_dong = xet_tu_dong              # True: lọc/xét hàng loạt
+
         mac_dinh = self.TRONG_SO_MAC_DINH
         self.trong_so_gpa = float(mac_dinh[0] if trong_so_gpa is None else trong_so_gpa)
         self.trong_so_ren_luyen = float(
             mac_dinh[1] if trong_so_ren_luyen is None else trong_so_ren_luyen
         )
         self.trong_so_mon = float(mac_dinh[2] if trong_so_mon is None else trong_so_mon)
-        self.can_minh_chung = (
-            self.CAN_MINH_CHUNG_MAC_DINH or self._yeu_cau_minh_chung()
-            if can_minh_chung is None else bool(can_minh_chung)
-        )
+
+        if can_minh_chung is None:
+            self.can_minh_chung = (
+                self.CAN_MINH_CHUNG_MAC_DINH or self._yeu_cau_minh_chung()
+            )
+        else:
+            self.can_minh_chung = bool(can_minh_chung)
+
+    @staticmethod
+    def _doc_so_tien(gia_tri):
+        """Đọc số tiền từ số hoặc chuỗi: '1.500.000', '1,500,000.00', '1500000 VNĐ'..."""
+        if isinstance(gia_tri, (int, float)) and not isinstance(gia_tri, bool):
+            return float(gia_tri)
+        chuoi = str(gia_tri or "").strip()
+        # Bỏ phần thập phân toàn số 0 ở cuối (".00", ",0") trước khi bỏ dấu phân cách
+        chuoi = re.sub(r"[.,]0{1,2}(?=\D*$)", "", chuoi)
+        so = re.sub(r"\D", "", chuoi)               # chỉ giữ chữ số
+        return float(so) if so else 0.0
 
     # ---------- Tổng giá trị ----------
     @property
@@ -59,6 +75,8 @@ class HocBong:
     def trang_thai_xet(self, ngay=None):
         """Trả về: 'Chưa mở' / 'Đang mở' / 'Đã đóng' / 'Chưa đặt thời gian'."""
         ngay = ngay or date.today()
+        if isinstance(ngay, datetime):              # tránh lỗi so sánh datetime với date
+            ngay = ngay.date()
 
         try:
             bat_dau = self.doc_ngay(self.ngay_bat_dau)
@@ -66,6 +84,8 @@ class HocBong:
         except (ValueError, AttributeError):
             return "Chưa đặt thời gian"
 
+        if ket_thuc < bat_dau:                      # ngày kết thúc trước ngày bắt đầu
+            return "Chưa đặt thời gian"
         if ngay < bat_dau:
             return "Chưa mở"
         if ngay > ket_thuc:
@@ -87,9 +107,7 @@ class HocBong:
         ly_do = []
 
         if gpa < self.gpa_toi_thieu:
-            ly_do.append(
-                f"GPA {gpa} < {self.gpa_toi_thieu}"
-            )
+            ly_do.append(f"GPA {gpa:g} < {self.gpa_toi_thieu:g}")
 
         if diem_ren_luyen < self.diem_ren_luyen_toi_thieu:
             ly_do.append(
@@ -101,6 +119,7 @@ class HocBong:
                 f"có môn {diem_mon_thap_nhat:g} điểm "
                 f"(< {self.diem_mon_toi_thieu:g})"
             )
+
         if self.can_minh_chung and not str(minh_chung or "").strip():
             ly_do.append("chưa cung cấp minh chứng bắt buộc")
 
@@ -118,12 +137,12 @@ class HocBong:
         van_ban = self._bo_dau(f"{self.loai} {self.doi_tuong} {self.yeu_cau}")
         return any(tu_khoa in van_ban for tu_khoa in ("minh chung", "xac nhan", "chung tu"))
 
+    # ---------- Tính điểm ----------
     def tinh_diem_xet(self, gpa, diem_ren_luyen, diem_mon_thap_nhat):
-        """Tính điểm xét /100 và trả cả điểm thành phần để giải thích kết quả."""
-        return self._tinh_diem_trong_so(gpa, diem_ren_luyen, diem_mon_thap_nhat)
+        """Tính điểm xét /100 và trả cả điểm thành phần để giải thích kết quả.
 
-    def _tinh_diem_trong_so(self, gpa, diem_ren_luyen, diem_mon_thap_nhat):
-        """Chuẩn hóa các thang 4.0, 100 và 10 trước khi áp dụng trọng số."""
+        Các lớp con chỉ cần đổi TRONG_SO_MAC_DINH; chỉ override khi cần công thức khác.
+        """
         thanh_phan = {
             "GPA": float(gpa) / 4.0 * self.trong_so_gpa,
             "Điểm rèn luyện": float(diem_ren_luyen) / 100.0 * self.trong_so_ren_luyen,
@@ -224,9 +243,6 @@ class HocBongHocTap(HocBong):
 
     TRONG_SO_MAC_DINH = (60.0, 25.0, 15.0)
 
-    def tinh_diem_xet(self, gpa, diem_ren_luyen, diem_mon_thap_nhat):
-        return self._tinh_diem_trong_so(gpa, diem_ren_luyen, diem_mon_thap_nhat)
-
 
 class HocBongVuotKho(HocBong):
     """Học bổng vượt khó: yêu cầu minh chứng và dùng hồ sơ đủ điều kiện để xếp hạng."""
@@ -234,17 +250,11 @@ class HocBongVuotKho(HocBong):
     TRONG_SO_MAC_DINH = (50.0, 20.0, 30.0)
     CAN_MINH_CHUNG_MAC_DINH = True
 
-    def tinh_diem_xet(self, gpa, diem_ren_luyen, diem_mon_thap_nhat):
-        return self._tinh_diem_trong_so(gpa, diem_ren_luyen, diem_mon_thap_nhat)
-
 
 class HocBongDoanhNghiep(HocBong):
     """Học bổng doanh nghiệp: tiêu chí có thể điều chỉnh theo thể lệ tài trợ."""
 
     TRONG_SO_MAC_DINH = (50.0, 25.0, 25.0)
-
-    def tinh_diem_xet(self, gpa, diem_ren_luyen, diem_mon_thap_nhat):
-        return self._tinh_diem_trong_so(gpa, diem_ren_luyen, diem_mon_thap_nhat)
 
 
 def tao_hoc_bong(ma_hoc_bong, ten_hoc_bong, gia_tri,

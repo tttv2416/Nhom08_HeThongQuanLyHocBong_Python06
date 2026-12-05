@@ -253,7 +253,9 @@ class CuaSoChinh(tk.Tk):
             self.phan_quyen.grid(row=0, column=0, sticky="nsew")
 
         if "bao_cao" in self._trang:
-            self.bao_cao = BaoCaoFrame(self._trang["bao_cao"], self.ql, self.ql_hb, self.xet)
+            self.bao_cao = BaoCaoFrame(
+                self._trang["bao_cao"], self.ql, self.ql_hb, self.xet, self.tai_khoan
+            )
             self.bao_cao.grid(row=0, column=0, sticky="nsew")
 
     def chon_trang(self, khoa):
