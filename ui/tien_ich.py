@@ -1,7 +1,10 @@
 """Module ui/tien_ich.py - hàm dùng chung cho các trang giao diện."""
 
+import os
+import tkinter as tk
 from tkinter import messagebox, ttk
 
+from services.luu_minh_chung import mo_tep_minh_chung
 from services.luu_tru_json import LoiFileError
 
 LOI_NGHIEP_VU = (ValueError, PermissionError, LoiFileError)  # PermissionError gồm LoiPhanQuyen
@@ -30,6 +33,30 @@ def tao_bang(khung, cot, chieu_cao=10):
     bang.grid(row=0, column=0, sticky="nsew")
     thanh_cuon.grid(row=0, column=1, sticky="ns")
     return bang
+
+
+def tao_danh_sach_tep(parent, tep_minh_chung, bg, fg, fg_phu, font, font_nho):
+    """Khung liệt kê tệp/hình minh chứng đã đính kèm, mỗi tệp có nút Mở (pack vào parent)."""
+    khung = tk.Frame(parent, bg=bg)
+    khung.pack(fill="x", pady=6)
+    tk.Label(khung, text="Tệp / hình ảnh đính kèm", bg=bg, fg=fg_phu, font=font_nho,
+             anchor="w").pack(fill="x", pady=(0, 5))
+    if not tep_minh_chung:
+        tk.Label(khung, text="Không có tệp đính kèm.", bg=bg, fg=fg, font=font,
+                 anchor="w").pack(fill="x")
+        return khung
+
+    def mo(duong_dan):
+        thuc_hien(khung, mo_tep_minh_chung, duong_dan)
+
+    for duong_dan in tep_minh_chung:
+        dong = tk.Frame(khung, bg=bg)
+        dong.pack(fill="x", pady=1)
+        tk.Label(dong, text=os.path.basename(duong_dan), bg=bg, fg=fg, font=font,
+                 anchor="w").pack(side="left", fill="x", expand=True)
+        ttk.Button(dong, text="Mở",
+                   command=lambda d=duong_dan: mo(d)).pack(side="right")
+    return khung
 
 
 def dong_dang_chon(bang):
