@@ -6,10 +6,12 @@ Mọi thao tác nhận `tai_khoan` (đối tượng TaiKhoan đã đăng nhập)
 """
 
 import os
+import re
 
 from config import DUONG_DAN_HO_SO
 from models.ho_so_hoc_bong import HoSoHocBong as HS
 from models.tai_khoan import SINH_VIEN
+from services.luu_minh_chung import luu_tep_minh_chung, xoa_tep_minh_chung
 from services.luu_tru_json import LuuTruJSON
 from services.nhat_ky import NhatKy
 from services.phan_quyen import LoiPhanQuyen, yeu_cau_quyen
@@ -78,7 +80,7 @@ class XetDuyetHocBong:
 
     # ---------- Nghiệp vụ ----------
     def nop_ho_so(self, tai_khoan, ma_sv, ma_hb, diem_mon_thap_nhat, ly_do="",
-                  hom_nay=None, minh_chung=""):
+                  hom_nay=None, minh_chung="", tep_minh_chung=None):
         yeu_cau_quyen(tai_khoan, "nop_ho_so")
         ma_sv = str(ma_sv).strip()
         if tai_khoan.vai_tro == SINH_VIEN and ma_sv != tai_khoan.ma_sv:
@@ -90,19 +92,30 @@ class XetDuyetHocBong:
         if not hb.dang_mo(hom_nay):
             raise ValueError(f"Không nhận hồ sơ: học bổng {hb.trang_thai_xet(hom_nay).lower()}.")
         minh_chung = str(minh_chung or "").strip()
-        if hb.can_minh_chung and not minh_chung:
-            raise ValueError("Học bổng này yêu cầu cung cấp tên hoặc mã minh chứng.")
+        tep_minh_chung = list(tep_minh_chung or [])
+        if hb.can_minh_chung and not minh_chung and not tep_minh_chung:
+            raise ValueError("Học bổng này yêu cầu cung cấp minh chứng (nhập mã/tên hoặc đính kèm tệp).")
         if any(h.ma_sv == sv.ma_sv for h in self.ho_so_cua_hoc_bong(hb.ma_hoc_bong)):
             raise ValueError("Sinh viên đã nộp hồ sơ cho học bổng này.")
-        so = max((int(h.ma_ho_so[2:]) for h in self.danh_sach_ho_so), default=0) + 1
-        hs = HS(f"HS{so:04d}", sv.ma_sv, hb.ma_hoc_bong, sv.gpa, sv.diem_ren_luyen,
-                diem_mon_thap_nhat, hb.gia_tri, ly_do,
-                minh_chung=minh_chung)  # điểm chụp lại từ SinhVien lúc nộp
-        self.danh_sach_ho_so.append(hs)
+        # Bỏ qua mã không đúng dạng HS<số> thay vì làm hỏng cả việc nộp hồ sơ
+        so = max((int(m.group(1)) for m in
+                  (re.fullmatch(r"HS(\d+)", h.ma_ho_so) for h in self.danh_sach_ho_so) if m),
+                 default=0) + 1
+        ma_ho_so = f"HS{so:04d}"
+        tep_da_luu = luu_tep_minh_chung(ma_ho_so, tep_minh_chung)  # copy tệp vào data/minh_chung/
         try:
-            self._luu()
+            hs = HS(ma_ho_so, sv.ma_sv, hb.ma_hoc_bong, sv.gpa, sv.diem_ren_luyen,
+                    diem_mon_thap_nhat, hb.gia_tri, ly_do,
+                    minh_chung=minh_chung,  # điểm chụp lại từ SinhVien lúc nộp
+                    tep_minh_chung=tep_da_luu)
+            self.danh_sach_ho_so.append(hs)
+            try:
+                self._luu()
+            except Exception:
+                self.danh_sach_ho_so.remove(hs)
+                raise
         except Exception:
-            self.danh_sach_ho_so.remove(hs)
+            xoa_tep_minh_chung(ma_ho_so)   # không để tệp mồ côi khi nộp thất bại
             raise
         self.nhat_ky.ghi(tai_khoan.ten_dang_nhap, "NOP_HO_SO", hs.ma_sv, hs.ma_ho_so)
         return hs
@@ -122,7 +135,7 @@ class XetDuyetHocBong:
                     h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat
                 )
                 loi = hb.kiem_tra_dieu_kien(
-                    h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat, h.minh_chung
+                    h.gpa, h.diem_ren_luyen, h.diem_mon_thap_nhat, h.noi_dung_minh_chung
                 )
                 if loi:
                     h.trang_thai = HS.KHONG_DAT

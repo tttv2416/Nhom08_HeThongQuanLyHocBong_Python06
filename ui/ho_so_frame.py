@@ -5,6 +5,7 @@ Sinh viên chỉ thấy hồ sơ của mình theo phân quyền hệ thống.
 Nhấn đúp vào hồ sơ để xem cửa sổ thông tin chi tiết.
 """
 
+import os
 import tkinter as tk
 from collections import Counter
 from tkinter import filedialog, messagebox, simpledialog, ttk
@@ -19,7 +20,8 @@ from ui.theme import (
     KHOANG, MAU_CANH_BAO, MAU_CHINH, MAU_CHU, MAU_CHU_PHU,
     MAU_NEN, MAU_NGUY_HIEM, MAU_THANH_CONG, MAU_THE, tao_the,
 )
-from ui.tien_ich import dong_dang_chon, so_thuc, tao_bang, thuc_hien
+from services.luu_minh_chung import DUOI_HOP_LE, TOI_DA_TEP
+from ui.tien_ich import dong_dang_chon, so_thuc, tao_bang, tao_danh_sach_tep, thuc_hien
 
 
 TAT_CA_HB = "Tất cả học bổng"
@@ -365,7 +367,10 @@ class HoSoFrame(tk.Frame):
                     h.ghi_chu,
                     nguoi or "—",
                     h.ly_do,
-                    h.minh_chung or "—",
+                    " ".join(p for p in (
+                        h.minh_chung,
+                        f"[{len(h.tep_minh_chung)} tệp]" if h.tep_minh_chung else "",
+                    ) if p) or "—",
                 ),
             )
 
@@ -891,6 +896,11 @@ class HoSoFrame(tk.Frame):
             hs.minh_chung or "Chưa khai báo minh chứng.",
         )
 
+        tao_danh_sach_tep(
+            the_dang_ky, hs.tep_minh_chung,
+            MAU_THE, MAU_CHU, MAU_CHU_PHU, FONT, FONT_NHO,
+        )
+
         # 06. Trạng thái và ghi chú.
         the_ket_qua = self._tao_the_chi_tiet(
             noi_dung,
@@ -1194,6 +1204,7 @@ class HopThoaiNopHoSo(tk.Toplevel):
         self.var_mon = tk.StringVar()
         self.var_ly_do = tk.StringVar()
         self.var_minh_chung = tk.StringVar()
+        self.tep_chon = []   # đường dẫn các tệp/hình minh chứng sinh viên đã chọn
 
         def dong(r, nhan, widget):
             tk.Label(
@@ -1273,10 +1284,27 @@ class HopThoaiNopHoSo(tk.Toplevel):
             ),
         )
 
+        khung_tep = tk.Frame(khung, bg=MAU_NEN)
+        khung_tep.columnconfigure(0, weight=1)
+        self.ds_tep = tk.Listbox(
+            khung_tep, height=3, font=FONT, activestyle="none",
+            exportselection=False, relief="flat", bd=1,
+        )
+        self.ds_tep.grid(row=0, column=0, rowspan=2, sticky="ew")
+        ttk.Button(khung_tep, text="Chọn tệp…", command=self._chon_tep).grid(
+            row=0, column=1, padx=(KHOANG, 0), sticky="ew")
+        ttk.Button(khung_tep, text="Bỏ tệp chọn", command=self._bo_tep).grid(
+            row=1, column=1, padx=(KHOANG, 0), sticky="ew")
+        dong(
+            5,
+            f"TỆP / HÌNH ẢNH MINH CHỨNG (PDF, JPG, PNG - tối đa {TOI_DA_TEP} tệp, 5 MB/tệp)",
+            khung_tep,
+        )
+
         tk.Label(
             khung,
             text=(
-                "Nhập tên/mã minh chứng nếu học bổng yêu cầu. "
+                "Nhập tên/mã minh chứng và/hoặc đính kèm tệp nếu học bổng yêu cầu. "
                 "GPA và ĐRL lấy từ hồ sơ; hội đồng vẫn xác minh tài liệu."
             ),
             bg=MAU_NEN,
@@ -1285,7 +1313,7 @@ class HopThoaiNopHoSo(tk.Toplevel):
             anchor="w",
             wraplength=420,
         ).grid(
-            row=10,
+            row=12,
             column=0,
             sticky="ew",
         )
@@ -1296,7 +1324,7 @@ class HopThoaiNopHoSo(tk.Toplevel):
         )
 
         nut.grid(
-            row=11,
+            row=13,
             column=0,
             sticky="e",
             pady=(14, 0),
@@ -1335,6 +1363,28 @@ class HopThoaiNopHoSo(tk.Toplevel):
         self.grab_set()
         self.o_mon.focus_set()
 
+    def _chon_tep(self):
+        cac_duoi = " ".join(f"*{d}" for d in sorted(DUOI_HOP_LE))
+        duong_dan = filedialog.askopenfilenames(
+            parent=self,
+            title="Chọn tệp / hình ảnh minh chứng",
+            filetypes=[("PDF và hình ảnh", cac_duoi), ("Tất cả tệp", "*.*")],
+        )
+        for d in duong_dan:
+            if d in self.tep_chon:
+                continue
+            if len(self.tep_chon) >= TOI_DA_TEP:
+                messagebox.showwarning(
+                    "Quá số tệp", f"Chỉ được đính kèm tối đa {TOI_DA_TEP} tệp.", parent=self)
+                break
+            self.tep_chon.append(d)
+            self.ds_tep.insert("end", os.path.basename(d))
+
+    def _bo_tep(self):
+        for i in reversed(self.ds_tep.curselection()):
+            self.ds_tep.delete(i)
+            del self.tep_chon[i]
+
     def _nop(self):
         ma_hb = self._ma_theo_nhan[
             self.var_hb.get()
@@ -1352,6 +1402,7 @@ class HopThoaiNopHoSo(tk.Toplevel):
                 ),
                 ly_do=self.var_ly_do.get().strip(),
                 minh_chung=self.var_minh_chung.get().strip(),
+                tep_minh_chung=list(self.tep_chon),
             ),
         )
 

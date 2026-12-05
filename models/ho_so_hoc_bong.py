@@ -13,12 +13,12 @@ class HoSoHocBong:
     TRUONG = ("ma_ho_so", "ma_sv", "ma_hb", "gpa", "diem_ren_luyen",
               "diem_mon_thap_nhat", "gia_tri", "ly_do", "trang_thai",
               "ghi_chu", "nguoi_de_xuat", "nguoi_duyet", "minh_chung",
-              "diem_xet", "chi_tiet_diem")
+              "diem_xet", "chi_tiet_diem", "tep_minh_chung")
 
     def __init__(self, ma_ho_so, ma_sv, ma_hb, gpa, diem_ren_luyen,
                  diem_mon_thap_nhat, gia_tri, ly_do="", trang_thai=CHO_XET,
                  ghi_chu="", nguoi_de_xuat="", nguoi_duyet="", minh_chung="",
-                 diem_xet=None, chi_tiet_diem=None):
+                 diem_xet=None, chi_tiet_diem=None, tep_minh_chung=None):
         self.ma_ho_so = str(ma_ho_so).strip()
         self.ma_sv = str(ma_sv).strip()
         self.ma_hb = str(ma_hb).strip()
@@ -35,6 +35,8 @@ class HoSoHocBong:
         self.minh_chung = str(minh_chung or "").strip()
         self.diem_xet = None if diem_xet in (None, "") else float(diem_xet)
         self.chi_tiet_diem = dict(chi_tiet_diem or {})
+        # Đường dẫn tương đối (so với thư mục data) của các tệp/hình minh chứng đã đính kèm
+        self.tep_minh_chung = [str(t) for t in (tep_minh_chung or []) if str(t).strip()]
 
         if not self.ma_ho_so:
             raise ValueError("Mã hồ sơ không được để trống.")
@@ -44,6 +46,13 @@ class HoSoHocBong:
             raise ValueError("Điểm xét phải từ 0 đến 100.")
         if self.trang_thai not in self.CAC_TRANG_THAI:
             raise ValueError(f"Trạng thái không hợp lệ: {self.trang_thai}")
+
+    @property
+    def noi_dung_minh_chung(self):
+        """Chuỗi minh chứng dùng để kiểm tra điều kiện: ghi chú gõ tay hoặc có tệp đính kèm."""
+        if self.minh_chung:
+            return self.minh_chung
+        return "(đính kèm tệp)" if self.tep_minh_chung else ""
 
     def to_dict(self):
         return {t: getattr(self, t) for t in self.TRUONG}
@@ -57,6 +66,7 @@ class HoSoHocBong:
                 "minh_chung": data.get("minh_chung", ""),
                 "diem_xet": data.get("diem_xet"),
                 "chi_tiet_diem": data.get("chi_tiet_diem", {}),
+                "tep_minh_chung": data.get("tep_minh_chung", []),
             })
             return cls(**du_lieu)
         except (KeyError, TypeError) as e:

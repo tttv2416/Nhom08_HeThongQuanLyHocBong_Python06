@@ -43,5 +43,14 @@
         "mat_khau_bam": "bf4ae91e40053c955946efcbe66841a3820924eeb1fe3c1e55baecf471d9e1bd",
         "ma_sv": "",
         "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "phuong",
+        "ho_ten": "Nguyễn Thị Đông Phương",
+        "vai_tro": "sinh_vien",
+        "muoi": "6421066e559c149109dee9b2ad169ca1",
+        "mat_khau_bam": "80b96bcb90a76e742e0ff60f16e743251e3fa2c937bcd879d6b0a3e031887eb1",
+        "ma_sv": "2044240275",
+        "hoat_dong": true
     }
 ]

@@ -14,7 +14,7 @@ from ui.theme import (
     FONT_TIEU_DE, FONT_TIEU_DE_THE, KHOANG, MAU_CANH_BAO, MAU_CHINH,
     MAU_CHU, MAU_CHU_PHU, MAU_NEN, MAU_THANH_CONG, MAU_THE, tao_the,
 )
-from ui.tien_ich import dong_dang_chon, tao_bang, thuc_hien
+from ui.tien_ich import dong_dang_chon, tao_bang, tao_danh_sach_tep, thuc_hien
 
 
 TAT_CA_HB = "Tất cả học bổng"
@@ -568,7 +568,8 @@ class DuyetHocBongFrame(tk.Frame):
                 f"Thứ hạng: "
                 f"{_thu_hang(hs) if _thu_hang(hs) < 10 ** 6 else '—'}\n"
                 f"Điểm thành phần: {thanh_phan}\n"
-                f"Minh chứng tham chiếu: {hs.minh_chung or 'Chưa khai báo'}\n"
+                f"Minh chứng tham chiếu: {hs.minh_chung or 'Chưa khai báo'}"
+                f"{f'  (+{len(hs.tep_minh_chung)} tệp đính kèm)' if hs.tep_minh_chung else ''}\n"
                 f"Lý do đăng ký: {hs.ly_do or '—'}\n"
                 f"Kết quả/ghi chú: {hs.ghi_chu or '—'}\n"
                 f"{nguoi}{ghi_chu_quy_trinh}"
@@ -944,6 +945,11 @@ class DuyetHocBongFrame(tk.Frame):
             the_hoso,
             "Minh chứng",
             hs.minh_chung or "Chưa khai báo minh chứng.",
+        )
+
+        tao_danh_sach_tep(
+            the_hoso, hs.tep_minh_chung,
+            MAU_THE, MAU_CHU, MAU_CHU_PHU, FONT, FONT_NHO,
         )
 
         # 05. Kết quả và lý do xử lý.
