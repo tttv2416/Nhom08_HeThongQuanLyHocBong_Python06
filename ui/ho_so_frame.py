@@ -72,6 +72,21 @@ def _hang(h):
         return 10 ** 6
 
 
+def _ten_vai_tro(vai_tro):
+    """Chuyển mã vai trò thành tên hiển thị."""
+    cac_vai_tro = {
+        "quan_tri": "Quản trị viên",
+        "can_bo_ctsv": "Cán bộ CTSV",
+        "hoi_dong": "Hội đồng xét duyệt",
+        "sinh_vien": "Sinh viên",
+    }
+
+    return cac_vai_tro.get(
+        vai_tro,
+        vai_tro or "Chưa có thông tin",
+    )
+
+
 class HoSoFrame(tk.Frame):
     def __init__(self, master, xet, ql_hb, ql_sv, tai_khoan):
         super().__init__(master, bg=MAU_NEN)
@@ -249,7 +264,6 @@ class HoSoFrame(tk.Frame):
             lambda _e: self._cap_nhat_nut(),
         )
 
-        # Nhấn đúp vào dòng hồ sơ để mở cửa sổ chi tiết.
         self.bang.bind(
             "<Double-1>",
             self._xu_ly_nhan_doi,
@@ -344,7 +358,8 @@ class HoSoFrame(tk.Frame):
             nguoi = " · ".join(
                 p for p in (
                     f"ĐX: {h.nguoi_de_xuat}" if h.nguoi_de_xuat else "",
-                    f"Duyệt: {h.nguoi_duyet}" if h.nguoi_duyet else "",
+                    f"Duyệt: {h.nguoi_duyet_ho_ten}"
+                    if getattr(h, "nguoi_duyet_ho_ten", "") else "",
                 )
                 if p
             )
@@ -453,7 +468,6 @@ class HoSoFrame(tk.Frame):
     # ==========================================================
 
     def _xu_ly_nhan_doi(self, event):
-        """Xác định dòng được nhấn đúp và mở thông tin chi tiết."""
         ma_dong = self.bang.identify_row(event.y)
 
         if not ma_dong:
@@ -464,7 +478,6 @@ class HoSoFrame(tk.Frame):
         self._mo_cua_so_chi_tiet(ma_dong)
 
     def _tao_the_chi_tiet(self, parent, tieu_de, hang):
-        """Tạo thẻ thông tin riêng trong cửa sổ chi tiết."""
         the = tao_the(parent)
 
         the.grid(
@@ -497,7 +510,6 @@ class HoSoFrame(tk.Frame):
         return noi
 
     def _tao_dong_thong_tin(self, parent, nhan, gia_tri, mau=None):
-        """Tạo một dòng gồm tên trường và giá trị."""
         dong = tk.Frame(parent, bg=MAU_THE)
         dong.pack(
             fill="x",
@@ -534,7 +546,6 @@ class HoSoFrame(tk.Frame):
         )
 
     def _tao_noi_dung_dai(self, parent, nhan, noi_dung):
-        """Hiển thị nội dung dài trong vùng văn bản."""
         khung = tk.Frame(parent, bg=MAU_THE)
         khung.pack(
             fill="x",
@@ -576,7 +587,6 @@ class HoSoFrame(tk.Frame):
         txt.configure(state="disabled")
 
     def _mo_cua_so_chi_tiet(self, ma_ho_so):
-        """Mở cửa sổ riêng hiển thị toàn bộ thông tin hồ sơ."""
         ok, hs = thuc_hien(
             self,
             self.xet.tim_ho_so,
@@ -598,7 +608,6 @@ class HoSoFrame(tk.Frame):
 
         cai_dat_style(win)
 
-        # Căn giữa cửa sổ.
         win.update_idletasks()
 
         rong = 1000
@@ -626,7 +635,6 @@ class HoSoFrame(tk.Frame):
         khung_chinh.columnconfigure(0, weight=1)
         khung_chinh.rowconfigure(1, weight=1)
 
-        # Tiêu đề.
         khung_dau = tk.Frame(
             khung_chinh,
             bg=MAU_NEN,
@@ -686,7 +694,6 @@ class HoSoFrame(tk.Frame):
             padx=12,
         )
 
-        # Khu vực cuộn.
         khung_cuon = tk.Frame(
             khung_chinh,
             bg=MAU_NEN,
@@ -921,7 +928,7 @@ class HoSoFrame(tk.Frame):
             hs.ghi_chu or "Chưa có ghi chú.",
         )
 
-        # 07. Người xử lý.
+        # 07. Thông tin xử lý hồ sơ.
         the_xu_ly = self._tao_the_chi_tiet(
             noi_dung,
             "07. Thông tin xử lý hồ sơ",
@@ -937,7 +944,15 @@ class HoSoFrame(tk.Frame):
         self._tao_dong_thong_tin(
             the_xu_ly,
             "Người phê duyệt",
-            hs.nguoi_duyet or "Chưa có quyết định",
+            getattr(hs, "nguoi_duyet_ho_ten", "") or "Chưa có quyết định",
+        )
+
+        self._tao_dong_thong_tin(
+            the_xu_ly,
+            "Vai trò người phê duyệt",
+            _ten_vai_tro(
+                getattr(hs, "nguoi_duyet_vai_tro", "")
+            ),
         )
 
         # Nút đóng cửa sổ.
@@ -1204,7 +1219,7 @@ class HopThoaiNopHoSo(tk.Toplevel):
         self.var_mon = tk.StringVar()
         self.var_ly_do = tk.StringVar()
         self.var_minh_chung = tk.StringVar()
-        self.tep_chon = []   # đường dẫn các tệp/hình minh chứng sinh viên đã chọn
+        self.tep_chon = []
 
         def dong(r, nhan, widget):
             tk.Label(
@@ -1286,15 +1301,46 @@ class HopThoaiNopHoSo(tk.Toplevel):
 
         khung_tep = tk.Frame(khung, bg=MAU_NEN)
         khung_tep.columnconfigure(0, weight=1)
+
         self.ds_tep = tk.Listbox(
-            khung_tep, height=3, font=FONT, activestyle="none",
-            exportselection=False, relief="flat", bd=1,
+            khung_tep,
+            height=3,
+            font=FONT,
+            activestyle="none",
+            exportselection=False,
+            relief="flat",
+            bd=1,
         )
-        self.ds_tep.grid(row=0, column=0, rowspan=2, sticky="ew")
-        ttk.Button(khung_tep, text="Chọn tệp…", command=self._chon_tep).grid(
-            row=0, column=1, padx=(KHOANG, 0), sticky="ew")
-        ttk.Button(khung_tep, text="Bỏ tệp chọn", command=self._bo_tep).grid(
-            row=1, column=1, padx=(KHOANG, 0), sticky="ew")
+
+        self.ds_tep.grid(
+            row=0,
+            column=0,
+            rowspan=2,
+            sticky="ew",
+        )
+
+        ttk.Button(
+            khung_tep,
+            text="Chọn tệp…",
+            command=self._chon_tep,
+        ).grid(
+            row=0,
+            column=1,
+            padx=(KHOANG, 0),
+            sticky="ew",
+        )
+
+        ttk.Button(
+            khung_tep,
+            text="Bỏ tệp chọn",
+            command=self._bo_tep,
+        ).grid(
+            row=1,
+            column=1,
+            padx=(KHOANG, 0),
+            sticky="ew",
+        )
+
         dong(
             5,
             f"TỆP / HÌNH ẢNH MINH CHỨNG (PDF, JPG, PNG - tối đa {TOI_DA_TEP} tệp, 5 MB/tệp)",
@@ -1364,19 +1410,31 @@ class HopThoaiNopHoSo(tk.Toplevel):
         self.o_mon.focus_set()
 
     def _chon_tep(self):
-        cac_duoi = " ".join(f"*{d}" for d in sorted(DUOI_HOP_LE))
+        cac_duoi = " ".join(
+            f"*{d}" for d in sorted(DUOI_HOP_LE)
+        )
+
         duong_dan = filedialog.askopenfilenames(
             parent=self,
             title="Chọn tệp / hình ảnh minh chứng",
-            filetypes=[("PDF và hình ảnh", cac_duoi), ("Tất cả tệp", "*.*")],
+            filetypes=[
+                ("PDF và hình ảnh", cac_duoi),
+                ("Tất cả tệp", "*.*"),
+            ],
         )
+
         for d in duong_dan:
             if d in self.tep_chon:
                 continue
+
             if len(self.tep_chon) >= TOI_DA_TEP:
                 messagebox.showwarning(
-                    "Quá số tệp", f"Chỉ được đính kèm tối đa {TOI_DA_TEP} tệp.", parent=self)
+                    "Quá số tệp",
+                    f"Chỉ được đính kèm tối đa {TOI_DA_TEP} tệp.",
+                    parent=self,
+                )
                 break
+
             self.tep_chon.append(d)
             self.ds_tep.insert("end", os.path.basename(d))
 

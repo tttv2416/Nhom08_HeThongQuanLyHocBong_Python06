@@ -90,6 +90,7 @@ def main_console():
     try:
         ql_sv = QuanLySinhVien()
         ql_hb = QuanLyHocBong()
+
         xet = XetDuyetHocBong(ql_sv, ql_hb)
     except (LoiFileError, ValueError, KeyError) as e:
         print("Không đọc được dữ liệu:", e)
