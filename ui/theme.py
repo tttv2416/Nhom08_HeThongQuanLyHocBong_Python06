@@ -63,8 +63,10 @@ def tao_the(master):
 def kich_thuoc_canvas(canvas):
     """(rộng, cao) thực tế của Canvas; nếu chưa hiển thị thì dùng kích thước đã cấu hình."""
     rong, cao = canvas.winfo_width(), canvas.winfo_height()
+    # cget("width") có thể trả về "10c" (đơn vị cm, mặc định của Canvas) nên không dùng int() trực tiếp;
+    # winfo_reqwidth/reqheight luôn trả về số pixel.
     if rong <= 1:
-        rong = int(canvas.cget("width"))
+        rong = canvas.winfo_reqwidth()
     if cao <= 1:
-        cao = int(canvas.cget("height"))
+        cao = canvas.winfo_reqheight()
     return rong, cao
