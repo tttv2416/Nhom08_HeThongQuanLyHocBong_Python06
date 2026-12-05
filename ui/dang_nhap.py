@@ -64,7 +64,7 @@ class CuaSoDangNhap(tk.Tk):
         cv.create_text(36, 240, text="Theo dõi hồ sơ, xét duyệt và thống kê\nhọc bổng sinh viên thật dễ dàng.",
                        anchor="nw", fill="#FFF0F8", font=(FONT_HO, 10), justify="left")
         ve_bang_nhom(cv, 28, 292, RONG_TRAI - 56, "#FFFFFF", MAU_CHU, MAU_CHU_PHU)
-        cv.create_text(RONG_TRAI / 2, self.cao - 22, text="Bài tập lớn Python  •  Lập trình hướng đối tượng",
+        cv.create_text(RONG_TRAI / 2, self.cao - 22, text="Bài tập lớn Python  •  ",
                        fill="#FFF0F8", font=(FONT_HO, 8))
 
     # ---- Bên phải: biểu mẫu ----
