@@ -37,22 +37,32 @@ from ui.dang_nhap import dang_nhap
 from ui.theme import (
     FONT,
     FONT_DAM_NHO,
+    FONT_HO,
+    FONT_NHAN_NHO,
     FONT_NHO,
     FONT_TIEU_DE,
     FONT_TIEU_DE_THE,
     KHOANG,
+    MAU_BEN_CHU,
+    MAU_BEN_HOVER,
+    MAU_BEN_NEN,
+    MAU_CHAM_MENU,
     MAU_CHINH,
     MAU_CHU,
     MAU_CHU_PHU,
     MAU_HEADER,
     MAU_HEADER_PHU,
+    MAU_HONG,
+    MAU_HONG_NHAT,
     MAU_NEN,
     MAU_THE,
+    MAU_VIEN,
     tao_the,
 )
+from ui.thanh_phan_dep import (LOP, TEN_NHOM, MucMenu, NutBo, hcn_bo_tron, ve_gradient,
+                               ve_logo, ve_ngoi_sao)
 
-RONG_THANH_BEN = 220
-MAU_MENU_CHU = "#CBD5E1"
+RONG_THANH_BEN = 244
 
 
 DANH_MUC = (
@@ -122,97 +132,69 @@ class CuaSoChinh(tk.Tk):
     # ------------------------------------------------------------------
 
     def _tao_thanh_ben(self):
-        thanh = tk.Frame(self, bg=MAU_HEADER, width=RONG_THANH_BEN)
-        thanh.grid(row=0, column=0, sticky="ns")
-        thanh.grid_propagate(False)
-        thanh.columnconfigure(0, weight=1)
+        # Viền phải mảnh tách thanh bên khỏi nội dung
+        khung_ngoai = tk.Frame(self, bg=MAU_VIEN, width=RONG_THANH_BEN + 1)
+        khung_ngoai.grid(row=0, column=0, sticky="ns")
+        khung_ngoai.grid_propagate(False)
+        khung_ngoai.pack_propagate(False)
+        thanh = tk.Frame(khung_ngoai, bg=MAU_BEN_NEN)
+        thanh.pack(side="left", fill="both", expand=True)
 
-        tk.Label(
-            thanh,
-            text="QUẢN LÝ HỌC BỔNG",
-            bg=MAU_HEADER,
-            fg="#F8FAFC",
-            font=FONT_TIEU_DE_THE,
-            anchor="w",
-        ).grid(row=0, column=0, sticky="ew", padx=20, pady=(22, 2))
+        # Đầu thanh bên: nền gradient + logo + tên hệ thống + nhãn nhóm
+        dau = tk.Canvas(thanh, width=RONG_THANH_BEN, height=112, highlightthickness=0, bd=0)
+        dau.pack(fill="x")
+        ve_gradient(dau, RONG_THANH_BEN, 112, "#8E63F2", "#F58FC0")
+        dau.create_oval(RONG_THANH_BEN - 60, -40, RONG_THANH_BEN + 30, 50, fill="#A37CF5", outline="")
+        dau.create_oval(-30, 70, 50, 150, fill="#B684F3", outline="")
+        ve_ngoi_sao(dau, RONG_THANH_BEN - 28, 78, 6, "#FFF3FA")
+        ve_logo(dau, 44, 40, 22)
+        dau.create_text(76, 33, text="QUẢN LÝ", anchor="w", fill="white", font=(FONT_HO, 11, "bold"))
+        dau.create_text(76, 51, text="HỌC BỔNG", anchor="w", fill="white", font=(FONT_HO, 11, "bold"))
+        hcn_bo_tron(dau, 20, 76, 148, 98, 11, fill="white", outline="")
+        dau.create_text(84, 87, text=f"{TEN_NHOM}  •  {LOP}", fill=MAU_CHINH, font=(FONT_HO, 8, "bold"))
 
-        tk.Label(
-            thanh,
-            text="Nhóm 08",
-            bg=MAU_HEADER,
-            fg=MAU_HEADER_PHU,
-            font=FONT_NHO,
-            anchor="w",
-        ).grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 20))
+        menu = tk.Frame(thanh, bg=MAU_BEN_NEN)
+        menu.pack(fill="x", padx=12, pady=(14, 0))
+        menu.columnconfigure(0, weight=1)
+        tk.Label(menu, text="MENU", bg=MAU_BEN_NEN, fg="#A99BCF", font=FONT_NHAN_NHO, anchor="w").grid(
+            row=0, column=0, sticky="ew", padx=10, pady=(0, 6))
 
-        hang = 2
-
+        hang = 1
         for khoa, nhan, _quyen in DANH_MUC:
             if not self._duoc_mo(khoa):
                 continue
-
-            nut = tk.Button(
-                thanh,
-                text=nhan,
-                anchor="w",
-                font=FONT,
-                bd=0,
-                relief="flat",
-                cursor="hand2",
-                padx=20,
-                pady=10,
-                bg=MAU_HEADER,
-                fg=MAU_MENU_CHU,
-                activebackground="#1E293B",
-                activeforeground="white",
-                command=lambda k=khoa: self.chon_trang(k),
+            nut = MucMenu(
+                menu, nhan, MAU_CHAM_MENU[(hang - 1) % len(MAU_CHAM_MENU)],
+                lambda k=khoa: self.chon_trang(k),
+                nen=MAU_BEN_NEN, mau_chu=MAU_BEN_CHU, mau_hover=MAU_BEN_HOVER, mau_chon=MAU_CHINH,
             )
-            nut.grid(row=hang, column=0, sticky="ew")
+            nut.grid(row=hang, column=0, sticky="ew", pady=2)
             self._nut_menu[khoa] = nut
             hang += 1
 
-        thanh.rowconfigure(hang, weight=1)
+        # Cuối thanh bên: thẻ người dùng + đăng xuất
+        chan = tk.Frame(thanh, bg=MAU_BEN_NEN)
+        chan.pack(side="bottom", fill="x", padx=12, pady=(0, 14))
 
-        if self.tai_khoan is None:
-            thong_tin = "Chưa đăng nhập"
-        else:
-            thong_tin = (
-                f"{self.tai_khoan.ho_ten}\n"
-                f"{self.tai_khoan.nhan_vai_tro}"
-            )
+        ten = "Chưa đăng nhập" if self.tai_khoan is None else self.tai_khoan.ho_ten
+        vai_tro = "" if self.tai_khoan is None else self.tai_khoan.nhan_vai_tro
+        the = tk.Canvas(chan, height=62, bg=MAU_BEN_NEN, highlightthickness=0, bd=0)
+        the.pack(fill="x")
 
-        tk.Label(
-            thanh,
-            text=thong_tin,
-            bg=MAU_HEADER,
-            fg=MAU_HEADER_PHU,
-            font=FONT_NHO,
-            anchor="w",
-            justify="left",
-        ).grid(
-            row=hang,
-            column=0,
-            sticky="sw",
-            padx=20,
-            pady=18,
-        )
+        def ve_the(_e=None):
+            the.delete("all")
+            w = the.winfo_width()
+            hcn_bo_tron(the, 1, 1, w - 1, 61, 18, fill="white", outline=MAU_VIEN)
+            the.create_oval(12, 12, 48, 48, fill=MAU_HONG, outline="")
+            chu_cai = (ten.split()[-1][0] if ten.split() else "?").upper()
+            the.create_text(30, 30, text=chu_cai, fill="white", font=(FONT_HO, 13, "bold"))
+            the.create_text(58, 24, text=ten if len(ten) <= 20 else ten[:19] + "…", anchor="w",
+                            fill=MAU_CHU, font=FONT_DAM_NHO)
+            the.create_text(58, 42, text=vai_tro, anchor="w", fill=MAU_CHU_PHU, font=FONT_NHO)
 
-        tk.Button(
-            thanh,
-            text="Đăng xuất",
-            anchor="w",
-            font=FONT,
-            bd=0,
-            relief="flat",
-            cursor="hand2",
-            padx=20,
-            pady=10,
-            bg=MAU_HEADER,
-            fg=MAU_MENU_CHU,
-            activebackground="#1E293B",
-            activeforeground="white",
-            command=self._dang_xuat,
-        ).grid(row=hang + 1, column=0, sticky="ew")
+        the.bind("<Configure>", ve_the)
+        NutBo(chan, "Đăng xuất", command=self._dang_xuat, bg=MAU_HONG_NHAT, bg_hover="#FFD3E4",
+              fg="#D6366F", nen=MAU_BEN_NEN, cao=38, ban_kinh=19).pack(fill="x", pady=(8, 0))
 
     def _dang_xuat(self):
         if not messagebox.askyesno(
@@ -374,10 +356,7 @@ class CuaSoChinh(tk.Tk):
 
         for k, nut in self._nut_menu.items():
             dang_chon = k == khoa
-            nut.configure(
-                bg=MAU_CHINH if dang_chon else MAU_HEADER,
-                fg="white" if dang_chon else MAU_MENU_CHU,
-            )
+            nut.dat_chon(dang_chon)
 
         if khoa == "tong_quan":
             self._lam_moi_tong_quan()

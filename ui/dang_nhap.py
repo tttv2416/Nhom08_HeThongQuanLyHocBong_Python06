@@ -1,13 +1,30 @@
-"""Module ui/dang_nhap.py - màn hình đăng nhập.
+"""Module ui/dang_nhap.py - màn hình đăng nhập và đăng ký (giao diện pastel dễ thương).
 
 Dùng: tai_khoan = dang_nhap(ql_tk)  -> TaiKhoan hoặc None nếu người dùng đóng cửa sổ.
+Bố cục: bên trái là bảng giới thiệu Nhóm 08, bên phải là biểu mẫu.
 """
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
 from services.luu_tru_json import LoiFileError
-from ui.theme import FONT, FONT_NHO, FONT_TIEU_DE, MAU_CANH_BAO, MAU_CHU_PHU, MAU_HEADER, MAU_NEN
+from ui.theme import (FONT, FONT_HO, FONT_NHO, MAU_CANH_BAO, MAU_CHINH, MAU_CHU, MAU_CHU_PHU,
+                      MAU_HONG, MAU_HONG_NHAT, MAU_NEN, MAU_THE, MAU_TIM_NHAT)
+from ui.thanh_phan_dep import (LOP, TEN_NHOM, THANH_VIEN, NutBo, OBo, can_giua, hcn_bo_tron,
+                               tron_mau, ve_bang_nhom, ve_gradient, ve_logo, ve_ngoi_sao)
+
+MAU_TREN = "#8E63F2"
+MAU_DUOI = "#F58FC0"
+RONG_TRAI = 400
+
+
+def _trang_tri(canvas, rong, cao):
+    """Vòng tròn, ngôi sao mờ làm nền cho bảng bên trái."""
+    for cx, cy, r, t in ((rong - 40, 40, 90, 0.18), (30, cao - 90, 120, 0.14), (rong - 20, cao - 160, 60, 0.2)):
+        mau = tron_mau(canvas.itemcget("nen", "fill") if False else MAU_TREN, "#FFFFFF", t)
+        canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=mau, outline="")
+    for x, y, r in ((340, 150, 9), (360, 255, 5), (300, 60, 6)):
+        ve_ngoi_sao(canvas, x, y, r, "#FFF3FA")
 
 
 class CuaSoDangNhap(tk.Tk):
@@ -21,80 +38,85 @@ class CuaSoDangNhap(tk.Tk):
             if self.lan_dau
             else "Đăng nhập - Hệ thống quản lý học bổng"
         )
-        self.geometry("400x500" if self.lan_dau else "400x470")
+        self.cao = 600 if self.lan_dau else 580
+        self.rong = 880
+        can_giua(self, self.rong, self.cao)
         self.resizable(False, False)
-        self.configure(bg=MAU_NEN)
+        self.configure(bg=MAU_THE)
 
-        dau = tk.Frame(self, bg=MAU_HEADER)
-        dau.pack(fill="x")
-        tk.Label(dau, text="QUẢN LÝ HỌC BỔNG", bg=MAU_HEADER, fg="#F8FAFC",
-                 font=FONT_TIEU_DE).pack(pady=(22, 2))
-        mo_ta = "Tạo mật khẩu cho quản trị viên đầu tiên" if self.lan_dau else "Đăng nhập để tiếp tục"
-        tk.Label(dau, text=mo_ta, bg=MAU_HEADER, fg="#CBD5E1",
-                 font=FONT_NHO).pack(pady=(0, 18))
+        self._tao_ben_trai()
+        self._tao_ben_phai()
 
-        than = tk.Frame(self, bg=MAU_NEN)
-        than.pack(fill="both", expand=True, padx=32, pady=20)
+        self.bind("<Return>", lambda _e: self._dang_nhap())
+        (self.o_mk if self.lan_dau else self.o_ten).focus_set()
+
+    # ---- Bên trái: giới thiệu nhóm ----
+    def _tao_ben_trai(self):
+        cv = tk.Canvas(self, width=RONG_TRAI, height=self.cao, highlightthickness=0, bd=0)
+        cv.pack(side="left", fill="y")
+        ve_gradient(cv, RONG_TRAI, self.cao, MAU_TREN, MAU_DUOI)
+        _trang_tri(cv, RONG_TRAI, self.cao)
+        ve_logo(cv, 70, 78, 30)
+        cv.create_text(112, 66, text="HUIT", anchor="w", fill="white", font=(FONT_HO, 10, "bold"))
+        cv.create_text(112, 86, text=f"{TEN_NHOM} • {LOP}", anchor="w", fill="#FFEAF5", font=(FONT_HO, 9))
+        cv.create_text(36, 150, text="Hệ thống\nQuản lý Học bổng", anchor="nw", fill="white",
+                       font=(FONT_HO, 22, "bold"), justify="left")
+        cv.create_text(36, 240, text="Theo dõi hồ sơ, xét duyệt và thống kê\nhọc bổng sinh viên thật dễ dàng.",
+                       anchor="nw", fill="#FFF0F8", font=(FONT_HO, 10), justify="left")
+        ve_bang_nhom(cv, 28, 292, RONG_TRAI - 56, "#FFFFFF", MAU_CHU, MAU_CHU_PHU)
+        cv.create_text(RONG_TRAI / 2, self.cao - 22, text="Bài tập lớn Python  •  Lập trình hướng đối tượng",
+                       fill="#FFF0F8", font=(FONT_HO, 8))
+
+    # ---- Bên phải: biểu mẫu ----
+    def _tao_ben_phai(self):
+        phai = tk.Frame(self, bg=MAU_THE)
+        phai.pack(side="left", fill="both", expand=True)
+        than = tk.Frame(phai, bg=MAU_THE)
+        than.pack(fill="both", expand=True, padx=52, pady=(46, 24))
         than.columnconfigure(0, weight=1)
+
+        hcn = tk.Label(than, text=" KHỞI TẠO LẦN ĐẦU " if self.lan_dau else " CHÀO MỪNG TRỞ LẠI ",
+                       bg=MAU_HONG_NHAT, fg="#D6366F", font=(FONT_HO, 8, "bold"), padx=6, pady=3)
+        hcn.grid(row=0, column=0, sticky="w")
+        tk.Label(than, text="Tạo tài khoản quản trị" if self.lan_dau else "Đăng nhập",
+                 bg=MAU_THE, fg=MAU_CHU, font=(FONT_HO, 22, "bold"), anchor="w").grid(
+                     row=1, column=0, sticky="ew", pady=(10, 0))
+        mo_ta = ("Đặt mật khẩu cho quản trị viên đầu tiên" if self.lan_dau
+                 else "Nhập tài khoản để vào hệ thống quản lý học bổng")
+        tk.Label(than, text=mo_ta, bg=MAU_THE, fg=MAU_CHU_PHU, font=FONT, anchor="w").grid(
+            row=2, column=0, sticky="ew", pady=(2, 22))
 
         self.var_ten = tk.StringVar(value="admin" if self.lan_dau else "")
         self.var_mk = tk.StringVar()
         self.var_mk_xac_nhan = tk.StringVar()
-        tk.Label(than, text="Tên đăng nhập", bg=MAU_NEN, font=FONT, anchor="w").grid(
-            row=0, column=0, sticky="ew")
-        self.o_ten = ttk.Entry(
-            than,
-            textvariable=self.var_ten,
-            font=FONT,
-            state="readonly" if self.lan_dau else "normal",
-        )
-        self.o_ten.grid(row=1, column=0, sticky="ew", pady=(2, 12))
-        hang_mk = 3
-        if self.lan_dau:
-            tk.Label(
-                than,
-                text="Mật khẩu mới (ít nhất 6 ký tự)",
-                bg=MAU_NEN,
-                font=FONT,
-                anchor="w",
-            ).grid(row=2, column=0, sticky="ew")
-        else:
-            tk.Label(than, text="Mật khẩu", bg=MAU_NEN, font=FONT, anchor="w").grid(
-                row=2, column=0, sticky="ew"
-            )
-        self.o_mk = ttk.Entry(than, textvariable=self.var_mk, font=FONT, show="•")
-        self.o_mk.grid(row=hang_mk, column=0, sticky="ew", pady=(2, 8))
 
-        hang_loi = 4
+        o = OBo(than, "TÊN ĐĂNG NHẬP", self.var_ten, chi_doc=self.lan_dau)
+        o.grid(row=3, column=0, sticky="ew", pady=(0, 14))
+        self.o_ten = o.entry
+        o = OBo(than, "MẬT KHẨU MỚI (ÍT NHẤT 6 KÝ TỰ)" if self.lan_dau else "MẬT KHẨU", self.var_mk, an=True)
+        o.grid(row=4, column=0, sticky="ew", pady=(0, 14))
+        self.o_mk = o.entry
+        hang_loi = 5
         if self.lan_dau:
-            tk.Label(than, text="Nhập lại mật khẩu", bg=MAU_NEN, font=FONT, anchor="w").grid(
-                row=4, column=0, sticky="ew"
-            )
-            self.o_mk_xac_nhan = ttk.Entry(
-                than, textvariable=self.var_mk_xac_nhan, font=FONT, show="•"
-            )
-            self.o_mk_xac_nhan.grid(row=5, column=0, sticky="ew", pady=(2, 8))
+            o = OBo(than, "NHẬP LẠI MẬT KHẨU", self.var_mk_xac_nhan, an=True)
+            o.grid(row=5, column=0, sticky="ew", pady=(0, 14))
+            self.o_mk_xac_nhan = o.entry
             hang_loi = 6
-        self.var_loi = tk.StringVar()
-        tk.Label(than, textvariable=self.var_loi, bg=MAU_NEN, fg=MAU_CANH_BAO, font=FONT_NHO,
-                 wraplength=300, justify="left", anchor="w").grid(
-                     row=hang_loi, column=0, sticky="ew"
-                 )
-        ttk.Button(
-            than,
-            text="Tạo tài khoản quản trị" if self.lan_dau else "Đăng nhập",
-            style="Chinh.TButton",
-            command=self._dang_nhap,
-        ).grid(row=hang_loi + 1, column=0, sticky="ew", pady=(8, 0))
-        if not self.lan_dau:
-            ttk.Button(
-                than,
-                text="Sinh viên đăng ký bằng mã kích hoạt",
-                command=self._mo_dang_ky,
-            ).grid(row=hang_loi + 2, column=0, sticky="ew", pady=(6, 0))
 
-        self.bind("<Return>", lambda _e: self._dang_nhap())
-        (self.o_mk if self.lan_dau else self.o_ten).focus_set()
+        self.var_loi = tk.StringVar()
+        tk.Label(than, textvariable=self.var_loi, bg=MAU_THE, fg=MAU_CANH_BAO, font=FONT_NHO,
+                 wraplength=330, justify="left", anchor="w").grid(row=hang_loi, column=0, sticky="ew")
+        NutBo(than, "Tạo tài khoản quản trị" if self.lan_dau else "Đăng nhập",
+              command=self._dang_nhap).grid(row=hang_loi + 1, column=0, sticky="ew", pady=(6, 0))
+        if not self.lan_dau:
+            tk.Label(than, text="Bạn là sinh viên mới?", bg=MAU_THE, fg=MAU_CHU_PHU, font=FONT_NHO).grid(
+                row=hang_loi + 2, column=0, pady=(20, 6))
+            NutBo(than, "Đăng ký bằng mã kích hoạt", command=self._mo_dang_ky, bg=MAU_TIM_NHAT,
+                  bg_hover="#E6DAFF", fg=MAU_CHINH).grid(row=hang_loi + 3, column=0, sticky="ew")
+
+        tk.Label(than, text=f"© {TEN_NHOM} – Lớp {LOP}", bg=MAU_THE, fg="#B3A9CC", font=(FONT_HO, 8)).grid(
+            row=hang_loi + 4, column=0, sticky="s", pady=(18, 0))
+        than.rowconfigure(hang_loi + 4, weight=1)
 
     def _mo_dang_ky(self):
         CuaSoKichHoat(self, self.ql_tk)
@@ -126,32 +148,33 @@ class CuaSoKichHoat(tk.Toplevel):
         super().__init__(master)
         self.ql_tk = ql_tk
         self.title("Đăng ký tài khoản sinh viên")
-        self.geometry("430x510")
+        rong, cao = 480, 760
         self.resizable(False, False)
-        self.configure(bg=MAU_NEN)
+        self.configure(bg=MAU_THE)
         self.transient(master)
+        can_giua(self, rong, cao)
         self.grab_set()
 
-        than = tk.Frame(self, bg=MAU_NEN)
-        than.pack(fill="both", expand=True, padx=30, pady=24)
+        # Banner gradient
+        cv = tk.Canvas(self, width=rong, height=128, highlightthickness=0, bd=0)
+        cv.pack(fill="x")
+        ve_gradient(cv, rong, 128, MAU_TREN, MAU_DUOI)
+        for cx, cy, r, t in ((rong - 30, 20, 70, 0.18), (20, 120, 60, 0.14)):
+            cv.create_oval(cx - r, cy - r, cx + r, cy + r, fill=tron_mau(MAU_TREN, "#FFFFFF", t), outline="")
+        ve_ngoi_sao(cv, rong - 120, 40, 8, "#FFF3FA")
+        ve_ngoi_sao(cv, 250, 100, 5, "#FFF3FA")
+        ve_logo(cv, 62, 64, 28)
+        cv.create_text(104, 50, text="Đăng ký sinh viên", anchor="w", fill="white", font=(FONT_HO, 17, "bold"))
+        cv.create_text(104, 76, text=f"Hệ thống quản lý học bổng  •  {TEN_NHOM}", anchor="w",
+                       fill="#FFEAF5", font=(FONT_HO, 9))
+
+        than = tk.Frame(self, bg=MAU_THE)
+        than.pack(fill="both", expand=True, padx=38, pady=(18, 12))
         than.columnconfigure(0, weight=1)
-        tk.Label(
-            than,
-            text="ĐĂNG KÝ TÀI KHOẢN SINH VIÊN",
-            bg=MAU_NEN,
-            fg=MAU_HEADER,
-            font=FONT_TIEU_DE,
-        ).grid(row=0, column=0, sticky="w")
-        tk.Label(
-            than,
-            text="Nhập mã kích hoạt gốc 16 ký tự trong file CSV được cấp riêng. "
-                 "Không nhập mã băm; chỉ mã sinh viên thì chưa đủ để đăng ký.",
-            bg=MAU_NEN,
-            fg=MAU_CHU_PHU,
-            font=FONT_NHO,
-            wraplength=360,
-            justify="left",
-        ).grid(row=1, column=0, sticky="w", pady=(5, 16))
+        tk.Label(than, text="Nhập mã kích hoạt gốc 16 ký tự trong file CSV được cấp riêng. "
+                            "Không nhập mã băm; chỉ mã sinh viên thì chưa đủ để đăng ký.",
+                 bg=MAU_HONG_NHAT, fg="#B03A67", font=FONT_NHO, wraplength=370, justify="left",
+                 padx=12, pady=8).grid(row=0, column=0, sticky="ew", pady=(0, 14))
 
         self.var_ma_sv = tk.StringVar()
         self.var_ma_kich_hoat = tk.StringVar()
@@ -159,39 +182,25 @@ class CuaSoKichHoat(tk.Toplevel):
         self.var_mat_khau = tk.StringVar()
         self.var_xac_nhan = tk.StringVar()
         cac_truong = (
-            ("Mã sinh viên", self.var_ma_sv, ""),
-            ("Mã kích hoạt", self.var_ma_kich_hoat, ""),
-            ("Tên đăng nhập (chữ thường, số, _ hoặc .)", self.var_ten_dang_nhap, ""),
-            ("Mật khẩu mới (ít nhất 6 ký tự)", self.var_mat_khau, "•"),
-            ("Nhập lại mật khẩu", self.var_xac_nhan, "•"),
+            ("MÃ SINH VIÊN", self.var_ma_sv, False),
+            ("MÃ KÍCH HOẠT", self.var_ma_kich_hoat, False),
+            ("TÊN ĐĂNG NHẬP (CHỮ THƯỜNG, SỐ, _ HOẶC .)", self.var_ten_dang_nhap, False),
+            ("MẬT KHẨU MỚI (ÍT NHẤT 6 KÝ TỰ)", self.var_mat_khau, True),
+            ("NHẬP LẠI MẬT KHẨU", self.var_xac_nhan, True),
         )
         self.o_ma = None
         for hang, (nhan, bien, an) in enumerate(cac_truong, start=1):
-            tk.Label(
-                than, text=nhan, bg=MAU_NEN, font=FONT, anchor="w"
-            ).grid(row=hang * 2, column=0, sticky="ew")
-            o_nhap = ttk.Entry(than, textvariable=bien, font=FONT, show=an)
-            o_nhap.grid(row=hang * 2 + 1, column=0, sticky="ew", pady=(2, 8))
+            o = OBo(than, nhan, bien, an=an)
+            o.grid(row=hang, column=0, sticky="ew", pady=(0, 10))
             if hang == 1:
-                self.o_ma = o_nhap
+                self.o_ma = o
 
         self.var_loi = tk.StringVar()
-        tk.Label(
-            than,
-            textvariable=self.var_loi,
-            bg=MAU_NEN,
-            fg=MAU_CANH_BAO,
-            font=FONT_NHO,
-            wraplength=360,
-            justify="left",
-            anchor="w",
-        ).grid(row=12, column=0, sticky="ew", pady=(0, 4))
-        ttk.Button(
-            than,
-            text="Tạo tài khoản",
-            style="Chinh.TButton",
-            command=self._kich_hoat,
-        ).grid(row=13, column=0, sticky="ew")
+        tk.Label(than, textvariable=self.var_loi, bg=MAU_THE, fg=MAU_CANH_BAO, font=FONT_NHO,
+                 wraplength=370, justify="left", anchor="w").grid(row=12, column=0, sticky="ew", pady=(0, 4))
+        NutBo(than, "Tạo tài khoản", command=self._kich_hoat).grid(row=13, column=0, sticky="ew")
+        tk.Label(than, text=f"{TEN_NHOM} – Lớp {LOP}  •  " + ", ".join(t[0].split()[-1] for t in THANH_VIEN),
+                 bg=MAU_THE, fg="#B3A9CC", font=(FONT_HO, 8)).grid(row=14, column=0, pady=(14, 0))
         self.bind("<Return>", self._enter_to_activate)
         self.o_ma.focus_set()
 

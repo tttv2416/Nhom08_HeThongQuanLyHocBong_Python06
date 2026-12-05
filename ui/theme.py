@@ -1,6 +1,6 @@
 """Module ui/theme.py
 Bảng màu, font, khoảng cách và tiện ích dùng chung cho giao diện sinh viên.
-Phong cách: nền xám-xanh nhạt, thẻ trắng viền mảnh, điểm nhấn indigo.
+Phong cách: pastel tím lavender + hồng phấn, bo tròn, nhìn nhẹ nhàng và dễ thương.
 Giữ nguyên tên các hằng số cũ để các module khác không cần sửa.
 """
 
@@ -19,28 +19,42 @@ FONT_TIEU_DE = (FONT_HO, 18, "bold")        # tiêu đề cửa sổ
 FONT_SO_LON = (FONT_HO, 20, "bold")         # số liệu KPI
 
 # ---- Nền và thẻ ----
-MAU_NEN = "#F1F5F9"
+MAU_NEN = "#FAF7FF"
 MAU_THE = "#FFFFFF"
-MAU_VIEN = "#E2E8F0"
-MAU_DONG_LE = "#F8FAFC"
-MAU_CHON = "#E0E7FF"
+MAU_VIEN = "#E9E1F7"
+MAU_DONG_LE = "#FCFAFF"
+MAU_CHON = "#EFE6FF"
 
 # ---- Chữ ----
-MAU_CHU = "#0F172A"
-MAU_CHU_PHU = "#64748B"
+MAU_CHU = "#2E2547"
+MAU_CHU_PHU = "#7A7194"
 
 # ---- Điểm nhấn ----
-MAU_CHINH = "#4F46E5"
-MAU_CHINH_DAM = "#4338CA"
-MAU_CHINH_NHAT = "#A5B4FC"
-MAU_NGUY_HIEM = "#E11D48"
-MAU_NGUY_HIEM_DAM = "#BE123C"
-MAU_THANH_CONG = "#059669"
-MAU_CANH_BAO = "#D97706"
+MAU_CHINH = "#7F56E8"
+MAU_CHINH_DAM = "#6B41D6"
+MAU_CHINH_NHAT = "#CDBBFF"
+MAU_NGUY_HIEM = "#F43F5E"
+MAU_NGUY_HIEM_DAM = "#DB2B4A"
+MAU_THANH_CONG = "#10A37F"
+MAU_CANH_BAO = "#E07A1F"
 
-# ---- Header ----
-MAU_HEADER = "#0F172A"
-MAU_HEADER_PHU = "#94A3B8"
+# ---- Header (vẫn tối để chữ sáng đọc rõ) ----
+MAU_HEADER = "#4B3F72"
+MAU_HEADER_PHU = "#CFC6EA"
+
+# ---- Màu pastel dễ thương (dùng cho thanh bên, đăng nhập, đăng ký) ----
+MAU_HONG = "#FF8FB8"
+MAU_HONG_NHAT = "#FFE6F0"
+MAU_TIM_NHAT = "#F3ECFF"
+MAU_BEN_NEN = "#F6F0FF"        # nền thanh bên trái
+MAU_BEN_CHU = "#5B4E85"        # chữ menu thanh bên
+MAU_BEN_HOVER = "#EADFFF"
+MAU_MINT = "#7ADBC0"
+MAU_VANG = "#FFD27A"
+MAU_XANH_TROI = "#8CC8FF"
+MAU_DAO = "#FFB4A2"
+# Mỗi mục menu một màu chấm tròn cho vui mắt
+MAU_CHAM_MENU = (MAU_HONG, MAU_XANH_TROI, MAU_MINT, MAU_VANG, MAU_DAO, "#B79CFF")
 
 KHOANG = 8
 
