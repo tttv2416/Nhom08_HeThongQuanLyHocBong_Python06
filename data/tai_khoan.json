@@ -21,8 +21,8 @@
         "ten_dang_nhap": "mai",
         "ho_ten": "Đỗ Ngọc Mai",
         "vai_tro": "sinh_vien",
-        "muoi": "4819464fa2c6aff6b8550c79e2a28956",
-        "mat_khau_bam": "cb5aa8ac872e1a5cf263fbe96b42ad4c098a8b8cf9da038398fb3b672fc76b35",
+        "muoi": "987debc6f3e1467abf4e29f945a8c90f",
+        "mat_khau_bam": "7e75b496205862cbb50ca5db3e8024d07caa64b3388a1c849d6c90a2d6ee9df0",
         "ma_sv": "2044240205",
         "hoat_dong": true
     },
@@ -39,8 +39,8 @@
         "ten_dang_nhap": "vi123",
         "ho_ten": "tuong vi",
         "vai_tro": "hoi_dong",
-        "muoi": "e6bfd4d2f3e7d8e645b57d60ffd5dd12",
-        "mat_khau_bam": "bf4ae91e40053c955946efcbe66841a3820924eeb1fe3c1e55baecf471d9e1bd",
+        "muoi": "578ee09b6d1b484749d8acfca9538179",
+        "mat_khau_bam": "1b45076eb4865862f6169188c457ac9b4c19366e05cb171353940aa2488f122d",
         "ma_sv": "",
         "hoat_dong": true
     },
@@ -78,6 +78,24 @@
         "muoi": "8847966c613c9e46b48599ab275fce62",
         "mat_khau_bam": "c66b8fe6de11f9f3ce556f58f743b48460a8299f084dba5336afd53b4a0c1879",
         "ma_sv": "2044240402",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "hoangnam",
+        "ho_ten": "Lê Hoàng Nam",
+        "vai_tro": "sinh_vien",
+        "muoi": "d8d4f54f3e09ee14d5b18f2c57f83fca",
+        "mat_khau_bam": "269cb27f17c112d9514c7b55f8dfa74a3cc2c121d7b9042ad899e2a899671bf2",
+        "ma_sv": "2044240102",
+        "hoat_dong": true
+    },
+    {
+        "ten_dang_nhap": "dongphuong",
+        "ho_ten": "Nguyễn Thị Đông Phương",
+        "vai_tro": "can_bo_ctsv",
+        "muoi": "f5dcaba5f55b6e694a5e8929b71448e7",
+        "mat_khau_bam": "ed096582ed82375d099e20f2c01f89f0278da30f98a12cf21e8aef4b693d9ad9",
+        "ma_sv": "",
         "hoat_dong": true
     }
 ]
