@@ -1,4 +1,3 @@
-
 """Nghiệp vụ nộp hồ sơ, xếp hạng và phê duyệt học bổng.
 
 Mọi thao tác nhận tai_khoan (đối tượng TaiKhoan đã đăng nhập):
@@ -11,6 +10,9 @@ import os
 from config import DUONG_DAN_HO_SO
 from models.ho_so_hoc_bong import HoSoHocBong as HS
 from models.tai_khoan import SINH_VIEN
+from services.luu_minh_chung import (
+    kiem_tra_tep, luu_tep_minh_chung, xoa_tep_minh_chung,
+)
 from services.luu_tru_json import LuuTruJSON
 from services.nhat_ky import NhatKy
 from services.phan_quyen import LoiPhanQuyen, yeu_cau_quyen
@@ -124,7 +126,8 @@ class XetDuyetHocBong:
     # ---------- Nghiệp vụ ----------
 
     def nop_ho_so(self, tai_khoan, ma_sv, ma_hb, diem_mon_thap_nhat,
-                  ly_do="", hom_nay=None, minh_chung=""):
+                  ly_do="", hom_nay=None, minh_chung="",
+                  tep_minh_chung=None):
 
         yeu_cau_quyen(tai_khoan, "nop_ho_so")
 
@@ -164,9 +167,15 @@ class XetDuyetHocBong:
         if len(minh_chung) > 255:
             raise ValueError("Minh chứng không được vượt quá 255 ký tự.")
 
-        if hb.can_minh_chung and not minh_chung:
+        tep_minh_chung = list(tep_minh_chung or [])
+
+        for tep in tep_minh_chung:
+            kiem_tra_tep(tep)
+
+        if hb.can_minh_chung and not (minh_chung or tep_minh_chung):
             raise ValueError(
-                "Học bổng này yêu cầu cung cấp tên hoặc mã minh chứng."
+                "Học bổng này yêu cầu cung cấp tên/mã minh chứng "
+                "hoặc đính kèm tệp minh chứng."
             )
 
         if any(
@@ -199,12 +208,21 @@ class XetDuyetHocBong:
             minh_chung=minh_chung,
         )
 
+        try:
+            hs.tep_minh_chung = luu_tep_minh_chung(
+                hs.ma_ho_so, tep_minh_chung
+            )
+        except Exception:
+            xoa_tep_minh_chung(hs.ma_ho_so)
+            raise
+
         self.danh_sach_ho_so.append(hs)
 
         try:
             self._luu()
         except Exception:
             self.danh_sach_ho_so.remove(hs)
+            xoa_tep_minh_chung(hs.ma_ho_so)
             raise
 
         self.nhat_ky.ghi(
